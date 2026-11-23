@@ -31,6 +31,20 @@ namespace FluffyDisdog.UI
         [SerializeField] private PopupMonoBehavior[] popups;
         private Dictionary<PopupType, PopupMonoBehavior> popupDic;
 
+        // 마우스오버 정보창. 에디터 메뉴 FluffyDisdog/Setup/Hover Info Tooltip 에서 자동 연결된다.
+        [SerializeField] private UIHoverInfoPart hoverInfoPrefab;
+        private UIHoverInfoPart hoverInfo;
+
+        public UIHoverInfoPart HoverInfo
+        {
+            get
+            {
+                if (hoverInfo == null && hoverInfoPrefab != null)
+                    hoverInfo = Instantiate(hoverInfoPrefab, transform);
+                return hoverInfo;
+            }
+        }
+
         protected override void Awake()
         {
             base.Awake();

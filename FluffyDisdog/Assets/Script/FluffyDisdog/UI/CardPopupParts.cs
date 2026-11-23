@@ -155,7 +155,7 @@ namespace FluffyDisdog.UI
                 
                 if (showTag)
                 {
-                    ResourceLoadManager.I.LoadTagIcon(data.CarBit, _ =>
+                    ResourceLoadManager.I.LoadTagIconWithData(data.CarBit, _ =>
                     {
                         for (int i = 0; i < tagIcons.Length; i++)
                         {
@@ -165,7 +165,10 @@ namespace FluffyDisdog.UI
                                 continue;
                             }
                             tags[i].gameObject.SetActive(true);
-                            tagIcons[i].sprite = _[i];
+                            tagIcons[i].sprite = _[i].icon;
+                            // 태그 아이콘 마우스오버 시 태그 이름·설명 표시
+                            tagIcons[i].raycastTarget = true;
+                            UIHoverInfoTarget.GetOrAdd(tags[i]).SetTag(_[i].tag);
                         }
                     }).Forget();
                 }

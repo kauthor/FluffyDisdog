@@ -137,6 +137,12 @@ namespace Script.FluffyDisdog.Managers
             return relicDataDic[relicName];
         }
 
+        public bool TryGetRelicData(RelicName relicName, out RelicData data)
+        {
+            data = null;
+            return relicDataDic != null && relicDataDic.TryGetValue(relicName, out data);
+        }
+
         public ToolExcelData GetToolExcelData(ToolType t)
         {
             if (toolExcelDataDic.TryGetValue(t, out var ret))

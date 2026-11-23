@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FluffyDisdog;
+using FluffyDisdog.Data;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -106,10 +107,28 @@ namespace Script.FluffyDisdog.Managers
 
         public async UniTaskVoid LoadTagIcon(int key, Action<List<Sprite>> loadEnd)
         {
+            var list = await LoadTagIconEntries(key);
+            var sprites = new List<Sprite>(list.Count);
+            foreach (var entry in list)
+                sprites.Add(entry.icon);
+            loadEnd?.Invoke(sprites);
+        }
+
+        /// <summary>
+        /// LoadTagIcon과 같은 순서로 (태그 데이터, 아이콘) 쌍을 돌려준다. 태그 마우스오버 정보창용.
+        /// </summary>
+        public async UniTaskVoid LoadTagIconWithData(int key, Action<List<(TagData tag, Sprite icon)>> loadEnd)
+        {
+            var list = await LoadTagIconEntries(key);
+            loadEnd?.Invoke(list);
+        }
+
+        private async UniTask<List<(TagData tag, Sprite icon)>> LoadTagIconEntries(int key)
+        {
             SpriteAtlas ret = await LoadAtlas(ResourceAddress.CardTag);
 
             int current = key;
-            List<Sprite> onEnd = new List<Sprite>();
+            var onEnd = new List<(TagData tag, Sprite icon)>();
 
             for (int i = 0; current > 0; i++)
             {
@@ -122,17 +141,17 @@ namespace Script.FluffyDisdog.Managers
                     if (rawData == null || string.IsNullOrEmpty(rawData.tagImage) || rawData.tagImage == "0")
                         continue; // 아이콘이 없는 태그(예: id2, id7)는 건너뛴다.
 
-                    var fil = ret.GetSprite(rawData.tagImage);
+                    var fil = ret != null ? ret.GetSprite(rawData.tagImage) : null;
                     if (fil == null)
                     {
                         Debug.LogWarning($"[ResourceLoadManager] 태그 아이콘 '{rawData.tagImage}'을 아틀라스에서 찾지 못했습니다. (TagData id {i + 1})");
                         continue;
                     }
                     fil.texture.filterMode = FilterMode.Point;
-                    onEnd.Add(fil);
+                    onEnd.Add((rawData, fil));
                 }
             }
-            loadEnd?.Invoke(onEnd);
+            return onEnd;
         }
         
     }
