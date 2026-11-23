@@ -48,8 +48,9 @@ namespace Script.FluffyDisdog.Managers
         private RuntimeStat runtimeStat;
         public RuntimeStat RuntimeStat => runtimeStat;
 
-        private void Start()
+        protected override void Start()
         {
+            base.Start();
             //Init();
             this.tagBookmark = new List<int>();
             this.nodeSubstateBookmark = new List<NodeSubstate>();

@@ -102,14 +102,19 @@ namespace FluffyDisdog
             
             //임의로 최대레벨 설정
             await _tileSet.InitGame(currentLevel);
-            
-            
+            load?.SetProgress(0.8f);
+
             InitLevel(_levelData, level);
-            load.Close();
+            if (load != null)
+            {
+                await load.CompleteAsync();
+                load.Close();
+            }
         }
 
-        private void Start()
+        protected override void Start()
         {
+            base.Start();
             gameLog=new GameLog();
             GameStartRoute();
         }
@@ -137,8 +142,29 @@ namespace FluffyDisdog
         public void GoNextLevel()
             => GameStart(currentLevel + 1);
 
+        /// <summary>
+        /// 런을 처음부터 다시 시작한다. 목표 점수·덱·유물·골드·의뢰·로그를 모두 초기화한다. (DEV-17 d)
+        /// </summary>
         public void ResetLevel()
-            => GameStart(1);
+        {
+            _levelData = null;
+            gameLog = new GameLog();
+            DeckManager.I.ResetRunDeck();
+            GameStartRoute();
+        }
+
+        /// <summary>
+        /// 스테이지 목표 점수 증가량. (DEV-04)
+        /// 기존 식 ((newLevel-1)^2/8 + (newLevel/3)^3)*100 은 C#에서 ^가 거듭제곱이 아닌 XOR이고,
+        /// +가 ^보다 먼저 계산되어 (newLevel-1) XOR (보정값) 으로 동작하고 있었다.
+        /// 기획 결정(PLAN-03) 전까지 지금 게임에 적용된 곡선을 그대로 유지하도록, 실제 동작을 명시적으로 옮겨 적었다.
+        /// Lv1~10 목표: 800 / 900 / 1100 / 1200 / 1600 / 2100 / 2800 / 3500 / 4300 / 5200
+        /// </summary>
+        private static int GetGoalIncrease(int newLevel)
+        {
+            int bonus = newLevel % 3 == 1 ? ((newLevel / 3) ^ 3) : 0;
+            return ((newLevel - 1) ^ bonus) * 100;
+        }
 
         private void InitLevel(LevelData before, int newLevel)
         {
@@ -146,8 +172,7 @@ namespace FluffyDisdog
             additionalGold = 0;
             if(before == null)
                 _levelData = new LevelData(800 , 8);
-            else _levelData = new LevelData(
-                before.Goal + ((newLevel-1)^2/8 + (newLevel%3==1? (newLevel/3)^3:0))*100, 8);
+            else _levelData = new LevelData(before.Goal + GetGoalIncrease(newLevel), 8);
             currentScore = new IntReactiveFluffyProperty();
             
             DeckManager.I.Init(_levelData.MaxHandCard);
@@ -187,6 +212,11 @@ namespace FluffyDisdog
         public void BindTileClickedHandler(Action cb)
         {
             _tileSet.BindTileClickedHandler(cb);
+        }
+
+        public void BindTurnEndResolvedHandler(Action cb)
+        {
+            _tileSet.BindTurnEndResolvedHandler(cb);
         }
         
         //도구의 타입은 나중에 클래스가 될 가능성이 높다.

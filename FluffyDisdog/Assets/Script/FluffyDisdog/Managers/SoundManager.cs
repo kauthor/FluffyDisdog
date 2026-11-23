@@ -171,10 +171,9 @@ namespace Script.FluffyDisdog.Managers
         
         public void StopSFX()
         {
-            if(currentEnvQueue.isPlaying)
-                currentEnvQueue.Stop();
-            
-            currentEnvSetting = null;
+            // 기존에는 환경음(currentEnvQueue)을 멈추고 있었다. 환경음은 StopEnv를 사용한다. (DEV-17 a)
+            if(currentSfxQueue.isPlaying)
+                currentSfxQueue.Stop();
         }
         
     }

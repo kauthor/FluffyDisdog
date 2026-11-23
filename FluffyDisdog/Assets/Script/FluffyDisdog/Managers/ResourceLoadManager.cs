@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using FluffyDisdog;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.U2D;
 
 namespace Script.FluffyDisdog.Managers
@@ -20,6 +21,34 @@ namespace Script.FluffyDisdog.Managers
     {
         private Dictionary<string, GameObject> cache = new Dictionary<string, GameObject>();
         private Dictionary<string, SpriteAtlas> atlasCache = new Dictionary<string, SpriteAtlas>();
+
+        // 캐시에 들고 있는 에셋은 핸들을 유지해야 빌드에서 언로드되지 않는다. 앱 종료 시 해제한다. (DEV-09)
+        private readonly List<AsyncOperationHandle> heldHandles = new List<AsyncOperationHandle>();
+
+        private void OnApplicationQuit()
+        {
+            foreach (var handle in heldHandles)
+            {
+                if (handle.IsValid())
+                    Addressables.Release(handle);
+            }
+            heldHandles.Clear();
+        }
+
+        private async UniTask<SpriteAtlas> LoadAtlas(string address)
+        {
+            if (atlasCache.TryGetValue(address, out var cached))
+                return cached;
+
+            var loader = Addressables.LoadAssetAsync<SpriteAtlas>(address);
+            await loader.Task;
+            heldHandles.Add(loader);
+
+            if (atlasCache.TryGetValue(address, out cached)) // 로드 중 다른 호출이 먼저 캐시한 경우
+                return cached;
+            atlasCache.Add(address, loader.Result);
+            return loader.Result;
+        }
 
         protected override void Awake()
         {
@@ -38,19 +67,7 @@ namespace Script.FluffyDisdog.Managers
 
             foreach (var address in group)
             {
-                if(atlasCache.TryGetValue(address, out var value))
-                    continue;
-                else
-                {
-                    var loader = Addressables.LoadAssetAsync<SpriteAtlas>(address);
-                    loader.Completed += _ =>
-                    {
-                        var res = _.Result as SpriteAtlas;
-                        atlasCache.TryAdd(address, res);
-                    };
-                    await loader.Task;
-                    Addressables.Release(loader);
-                }
+                await LoadAtlas(address);
             }
             
         }
@@ -66,13 +83,9 @@ namespace Script.FluffyDisdog.Managers
             }
             
             var loader = Addressables.LoadAssetAsync<GameObject>(key);
-            loader.Completed += _ =>
-            {
-                var res = _.Result as GameObject;
-                cache.Add(key, res);
-            };
             await loader.Task;
-            Addressables.Release(loader);
+            heldHandles.Add(loader);
+            cache.TryAdd(key, loader.Result);
             
             var ob = GameObject.Instantiate(cache[key]);
             loadEnd?.Invoke(ob);
@@ -83,21 +96,7 @@ namespace Script.FluffyDisdog.Managers
             if (key == "0" || key == "")
                 return;
             
-            SpriteAtlas ret = null;
-            if(atlasCache.TryGetValue(address, out var value))
-                ret = value;
-            else
-            {
-                var loader = Addressables.LoadAssetAsync<SpriteAtlas>(address);
-                loader.Completed += _ =>
-                {
-                    var res = _.Result as SpriteAtlas;
-                    ret = res;
-                    atlasCache.TryAdd(address, res);
-                };
-                await loader.Task;
-                Addressables.Release(loader);
-            }
+            SpriteAtlas ret = await LoadAtlas(address);
             
             var sprite = ret.GetSprite(key);
             if(sprite!=null)
@@ -107,21 +106,7 @@ namespace Script.FluffyDisdog.Managers
 
         public async UniTaskVoid LoadTagIcon(int key, Action<List<Sprite>> loadEnd)
         {
-            SpriteAtlas ret = null;
-            if(atlasCache.TryGetValue(ResourceAddress.CardTag, out var value))
-                ret = value;
-            else
-            {
-                var loader = Addressables.LoadAssetAsync<SpriteAtlas>(ResourceAddress.CardTag);
-                loader.Completed += _ =>
-                {
-                    var res = _.Result as SpriteAtlas;
-                    ret = res;
-                    atlasCache.TryAdd(ResourceAddress.CardTag, res);
-                };
-                await loader.Task;
-                Addressables.Release(loader);
-            }
+            SpriteAtlas ret = await LoadAtlas(ResourceAddress.CardTag);
 
             int current = key;
             List<Sprite> onEnd = new List<Sprite>();
@@ -132,8 +117,17 @@ namespace Script.FluffyDisdog.Managers
                 current = current / 2;
                 if (bit > 0)
                 {
-                    var rawData = ExcelManager.I.GetTagData(bit);
+                    // TagData id = 비트 위치 + 1 (32 → id6 도구, 128 → id8 소각). 기존에는 bit(항상 1)를 넘겨 모두 id1로 표시됐다. (DEV-05)
+                    var rawData = ExcelManager.I.GetTagData(i + 1);
+                    if (rawData == null || string.IsNullOrEmpty(rawData.tagImage) || rawData.tagImage == "0")
+                        continue; // 아이콘이 없는 태그(예: id2, id7)는 건너뛴다.
+
                     var fil = ret.GetSprite(rawData.tagImage);
+                    if (fil == null)
+                    {
+                        Debug.LogWarning($"[ResourceLoadManager] 태그 아이콘 '{rawData.tagImage}'을 아틀라스에서 찾지 못했습니다. (TagData id {i + 1})");
+                        continue;
+                    }
                     fil.texture.filterMode = FilterMode.Point;
                     onEnd.Add(fil);
                 }

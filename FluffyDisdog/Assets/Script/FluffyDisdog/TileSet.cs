@@ -43,6 +43,10 @@ namespace FluffyDisdog
         public TileLevel CurrentLevelSet => currentLevelSet;
         private event Action OnNodeClickedCB;
 
+        // 숨겨진 보물 크기. TreasureSystem.TryGenerateTreasure(x, y) 기준 가로 2, 세로 3.
+        private const int HiddenTreasureWidth = 2;
+        private const int HiddenTreasureHeight = 3;
+
         private int validNodeCount = 0;
         public int ValidNodeCount => validNodeCount;
 
@@ -71,6 +75,17 @@ namespace FluffyDisdog
             OnNodeClickedCB -= cb;
             OnNodeClickedCB += cb;
         }
+
+        /// <summary>
+        /// 이번 턴의 TurnEnd 효과가 모두 처리된 직후 호출된다. 스테이지 종료 판정용. (DEV-14)
+        /// </summary>
+        private event Action OnTurnEndResolvedCB;
+
+        public void BindTurnEndResolvedHandler(Action cb)
+        {
+            OnTurnEndResolvedCB -= cb;
+            OnTurnEndResolvedCB += cb;
+        }
         
         private void Awake()
         {
@@ -83,6 +98,7 @@ namespace FluffyDisdog
         public async UniTask InitGame(int level =1)
         {
             OnNodeClickedCB = null;
+            OnTurnEndResolvedCB = null;
             if (levelParent.childCount>0)
             {
                 Destroy(levelParent.GetChild(0).gameObject);
@@ -135,7 +151,7 @@ namespace FluffyDisdog
             List<int> treasureCoord=new List<int>();
             while (hiddenSuccess < trMax)
             {
-                int quadDiv = Random.Range(0, 4); 
+                int quadDiv = rand.Next(0, 4); // 시드 재현을 위해 스테이지 시드 사용 (DEV-16)
                 if(quadInit[quadDiv]) continue;
 
                 hiddenSuccess++;
@@ -143,12 +159,14 @@ namespace FluffyDisdog
                 
                 int xCoord = rand.Next(0, 10000) % ( (initialRow-3) /2) + (quadDiv%2==0? 0: (initialRow /2));
                 int yCoord = rand.Next(0, 10000) % ( (initialColume-3) /2) + (quadDiv/2==0? 0: (initialColume /2));
-                _treasureSystem.TryGenerateTreasure(2,3,1, xCoord,yCoord,this);
-                for (int j = 0; j < 2; j++)
+                _treasureSystem.TryGenerateTreasure(HiddenTreasureWidth,HiddenTreasureHeight,1, xCoord,yCoord,this);
+                // 숨겨진 보물(가로 2 x 세로 3) 영역은 장애물·보물 타일 배치에서 제외한다. (DEV-10)
+                // 이 시점엔 currentLevelSet이 아직 초기화 전이라 row가 0이므로 initialRow를 사용한다.
+                for (int j = 0; j < HiddenTreasureHeight; j++)
                 {
-                    for (int i = 0; i < 3; i++)
+                    for (int i = 0; i < HiddenTreasureWidth; i++)
                     {
-                        treasureCoord.Add((j+yCoord)*row + i + xCoord);
+                        treasureCoord.Add((j+yCoord)*initialRow + i + xCoord);
                     }
                 }
 
@@ -193,7 +211,7 @@ namespace FluffyDisdog
             while (treSuccess < treasureAmount)
             {
                 int nextRand = rand.Next(0, 10000) % (initialRow * initialColume);
-                if(treasureTargets.Contains(nextRand) || obsTargets.Contains(nextRand))
+                if(treasureTargets.Contains(nextRand) || obsTargets.Contains(nextRand) || treasureCoord.Contains(nextRand))
                     continue;
 
                 treasureTargets[treSuccess++] = nextRand;
@@ -291,13 +309,17 @@ namespace FluffyDisdog
 
         public void RegenRandomNormalTileAsObstacle()
         {
-            var len = nodeConditions.Length;
-            var target = UnityEngine.Random.Range(0, len);
-            while (nodeConditions[target] >=1)
+            // 후보를 먼저 모은 뒤 고른다. 후보가 없으면 효과를 생략한다. (DEV-08: 기존 while 루프는 후보가 없으면 무한루프)
+            var candidates = new List<int>();
+            for (int i = 0; i < nodeConditions.Length; i++)
             {
-                target = UnityEngine.Random.Range(0, len);
+                if (nodeConditions[i] < 1)
+                    candidates.Add(i);
             }
+            if (candidates.Count == 0)
+                return;
 
+            var target = candidates[SeedManager.I.MinorRange(0, candidates.Count)];
             nodeConditions[target] = 1;
             nodes[target].RegenerateAsObstacle();
         }
@@ -310,7 +332,7 @@ namespace FluffyDisdog
                 var current = nodeConditions[i];
                 if(nodeConditions[i] >= 1)
                     continue;
-                var target = UnityEngine.Random.Range(0, len);
+                var target = SeedManager.I.MinorRange(0, len);
                 var targetCondition = nodeConditions[target];
                 if(targetCondition >=1 || targetCondition == current)
                     continue;
@@ -349,7 +371,7 @@ namespace FluffyDisdog
             for (int i = 0; i < len; i++)
             {
                 var current = nodeConditions[i];
-                var target = UnityEngine.Random.Range(0, len);
+                var target = SeedManager.I.MinorRange(0, len);
                 var targetCondition = nodeConditions[target];
                 if(targetCondition == current)
                     continue;
@@ -668,8 +690,9 @@ namespace FluffyDisdog
             mouseEffectedNode.Clear();
 
             OnNodeClickedCB?.Invoke();
-            
+
             PlayerManager.I.TurnEventSystem.FireEvent(TurnEvent.TurnEnd);
+            OnTurnEndResolvedCB?.Invoke();
             PlayerManager.I.TurnEventSystem.FireEvent(TurnEvent.TurnStart);
             _eventSystem?.FireEvent(TurnEvent.TurnEnd);
             _eventSystem?.FireEvent(TurnEvent.TurnStart);
@@ -678,17 +701,23 @@ namespace FluffyDisdog
         }
 
 
+        /// <summary>
+        /// 조건을 만족하는 타일 중 하나를 무작위로 고른다. 후보가 없으면 null을 반환한다. (DEV-08)
+        /// </summary>
         public TerrainNode GetRandomNode(Func<TerrainNode, bool> predicate = null)
         {
             if (predicate == null)
                 return null;
-            var rand = nodes[Random.Range(0, nodes.Length)];
-            while (!predicate(rand))
+            var candidates = new List<TerrainNode>();
+            foreach (var node in nodes)
             {
-                rand = nodes[Random.Range(0, nodes.Length)];
+                if (predicate(node))
+                    candidates.Add(node);
             }
+            if (candidates.Count == 0)
+                return null;
 
-            return rand;
+            return candidates[SeedManager.I.MinorRange(0, candidates.Count)];
         }
 
         public void UpdateValidNodeCount()
@@ -709,130 +738,96 @@ namespace FluffyDisdog
         }
 
 
+        /// <summary>
+        /// 방향별 라인 타일 목록. 1: 가로, 2: 세로, 3: 가로+세로, 4: 우상-좌하 대각선, 5: 좌상-우하 대각선,
+        /// 6: 양 대각선, 7: 양 대각선+가로+세로. 대상 타일을 포함하며 중복 없이 반환한다.
+        /// (DEV-11) 기존 1차원 인덱스 계산은 열 경계를 검사하지 않아 대각선이 보드 끝에서 반대편 행으로 넘어갔다.
+        /// </summary>
         public List<TerrainNode> GetAllNodesByDirection(int direction, TerrainNode target)
         {
             var ret = new List<TerrainNode>();
+            var added = new HashSet<TerrainNode>();
+            int x = target.Coord.Item1;
+            int y = target.Coord.Item2;
+
+            void AddRow()
+            {
+                for (int i = 0; i < initialRow; i++)
+                    AddNode(ret, added, i, y);
+            }
+
+            void AddColumn()
+            {
+                for (int i = 0; i < initialColume; i++)
+                    AddNode(ret, added, x, i);
+            }
+
+            void AddAntiDiagonal()  // 우상 ↔ 좌하
+            {
+                AddRay(ret, added, x, y, 1, -1);
+                AddRay(ret, added, x, y, -1, 1);
+            }
+
+            void AddMainDiagonal()  // 좌상 ↔ 우하
+            {
+                AddRay(ret, added, x, y, -1, -1);
+                AddRay(ret, added, x, y, 1, 1);
+            }
+
             switch (direction)
             {
                 case 1:
-                    for (int i = 0; i < initialRow; i++)
-                    {
-                        ret.Add(nodes[target.Coord.Item2*initialRow + i]);
-                    }
+                    AddRow();
                     break;
                 case 2:
-                    for (int i = 0; i < initialColume; i++)
-                    {
-                        ret.Add(nodes[target.Coord.Item1 + initialRow*i]);
-                    }
-
+                    AddColumn();
                     break;
                 case 3:
-                    for (int i = 0; i < initialRow; i++)
-                    {
-                        ret.Add(nodes[target.Coord.Item2*initialRow + i]);
-                    }
-                    for (int i = 0; i < initialColume; i++)
-                    {
-                        ret.Add(nodes[target.Coord.Item1 + initialRow*i]);
-                    }
-
+                    AddRow();
+                    AddColumn();
                     break;
                 case 4:
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i -= (initialRow - 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i += (initialRow - 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-
+                    AddAntiDiagonal();
                     break;
                 case 5:
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i -= (initialRow + 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i += (initialRow + 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-
+                    AddMainDiagonal();
                     break;
                 case 6:
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i -= (initialRow - 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i += (initialRow - 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i -= (initialRow + 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i += (initialRow + 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-
+                    AddAntiDiagonal();
+                    AddMainDiagonal();
                     break;
                 case 7:
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i -= (initialRow - 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i += (initialRow - 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i -= (initialRow + 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = target.Coord.Item2 * initialRow + target.Coord.Item1;
-                         i >= 0 && i < nodes.Length;
-                         i += (initialRow + 1))
-                    {
-                        ret.Add(nodes[i]);
-                    }
-                    for (int i = 0; i < initialRow; i++)
-                    {
-                        ret.Add(nodes[target.Coord.Item2*initialRow + i]);
-                    }
-                    for (int i = 0; i < initialColume; i++)
-                    {
-                        ret.Add(nodes[target.Coord.Item1 + initialRow*i]);
-                    }
-
+                    AddAntiDiagonal();
+                    AddMainDiagonal();
+                    AddRow();
+                    AddColumn();
                     break;
-                    
             }
             return ret;
+        }
+
+        private bool IsInBoard(int x, int y) => x >= 0 && x < initialRow && y >= 0 && y < initialColume;
+
+        private void AddNode(List<TerrainNode> ret, HashSet<TerrainNode> added, int x, int y)
+        {
+            if (!IsInBoard(x, y))
+                return;
+            var node = nodes[y * initialRow + x];
+            if (added.Add(node))
+                ret.Add(node);
+        }
+
+        /// <summary>
+        /// (x, y)에서 시작해 (dx, dy)로 한 칸씩 이동하며 보드 경계까지 추가한다. 시작 칸 포함.
+        /// </summary>
+        private void AddRay(List<TerrainNode> ret, HashSet<TerrainNode> added, int x, int y, int dx, int dy)
+        {
+            while (IsInBoard(x, y))
+            {
+                AddNode(ret, added, x, y);
+                x += dx;
+                y += dy;
+            }
         }
     }
 }

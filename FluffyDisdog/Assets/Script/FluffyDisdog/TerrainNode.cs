@@ -170,13 +170,28 @@ namespace FluffyDisdog
 
         public void RemoveState(NodeSubstate ns)
         {
-            currentState ^= ns;
+            // XOR(^=)은 없는 상태를 오히려 켜므로, 해당 비트만 끈다. (DEV-13)
+            if (!Is(ns))
+                return;
+            currentState &= ~ns;
             if (_commands.ContainsKey(ns))
             {
                 _commands[ns].Finish();
                 _commands.Remove(ns);
             }
-            OnNodeStateChanged?.Invoke(currentState);
+            // 콜백은 SetState와 같이 '표시할 단일 상태'를 받는다. 남은 상태 중 가장 상위 비트(없으면 NONE)를 전달한다.
+            OnNodeStateChanged?.Invoke(GetDisplayState());
+        }
+
+        private NodeSubstate GetDisplayState()
+        {
+            for (int bit = 31; bit >= 0; bit--)
+            {
+                var flag = (NodeSubstate)(1u << bit);
+                if ((currentState & flag) != 0)
+                    return flag;
+            }
+            return NodeSubstate.NONE;
         }
 
         public void RemoveAllState()
@@ -347,32 +362,37 @@ namespace FluffyDisdog
                 return false;
             TileGameManager.I.GameLog.AttackTile();
             if (rate >= 100 || ( _substateSystem.Is(NodeSubstate.Crack)))
-            {
-                Executer?.Execute();
-                
-                return true;
-            }
+                return ExecuteAndCheckDestroyed();
 
-
-            int rand = Random.Range(0, 100);
+            // Range(0,100)은 0~99이므로 '<'여야 표시 확률과 실제 확률이 같다. (DEV-12)
+            int rand = SeedManager.I.MinorRange(0, 100);
             
-            if (rand <= rate && rate > 0)
-            {
-                Executer?.Execute();
-                return true;
-            }
+            if (rand < rate && rate > 0)
+                return ExecuteAndCheckDestroyed();
 
             return false;
         }
 
-        public void TryDigBlockForce()
+        /// <summary>
+        /// 타일 효과를 실행하고, 실제로 파괴되었는지를 반환한다.
+        /// 장애물처럼 타격해도 파괴되지 않는 타일은 false를 반환해 '타일 파괴 시' 이벤트가 발동하지 않는다. (DEV-07 / PLAN-07)
+        /// </summary>
+        private bool ExecuteAndCheckDestroyed()
+        {
+            Executer?.Execute();
+            return !IsDiggable();
+        }
+
+        public bool TryDigBlockForce()
         {
             if ((int)currentState >= (int)NodeState.Digged)
-                return;
+                return false;
             
             //if (_substateSystem.Is(NodeSubstate.Crack))
             {
-                Executer?.Execute();
+                // 실제로 파괴된 경우에만 '타일 파괴 시' 이벤트를 발동한다. (DEV-07 / PLAN-07)
+                if (!ExecuteAndCheckDestroyed())
+                    return false;
                 PlayerManager.I.TurnEventSystem.FireEvent(TurnEvent.TileDigged, new TileEmulatorOptionParam()
                 {
                     toolType = ToolType.None,
@@ -382,7 +402,7 @@ namespace FluffyDisdog
                     targetCoord = this.Coord,
                 });
                 
-                return;
+                return true;
             }
 
 

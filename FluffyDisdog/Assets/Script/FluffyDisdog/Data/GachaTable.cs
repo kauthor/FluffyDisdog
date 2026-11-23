@@ -53,43 +53,29 @@ namespace FluffyDisdog.Data
         {
             var ret = new Dictionary<int, GacheInGameData>();
 
-            for (int i = 0; i < datas.Length; )
+            // 같은 gachaId 행이 CSV에서 떨어져 있어도 정확히 모이도록 gachaId로 그룹을 만든다. (DEV-15)
+            // 기존 코드는 첫 행부터 count개를 연속으로 읽어서, 행이 떨어져 있으면 다른 그룹 행이 섞였다.
+            foreach (var group in datas.GroupBy(_ => _.gachaId))
             {
-                var curdata = datas[i];
-                GacheInGameData targetDic;
-                if (ret.ContainsKey(curdata.gachaId))
+                var rows = group.ToArray();
+                int sum = 0;
+                int[] valueArr = new int[rows.Length];
+                int[] keyArr = new int[rows.Length];
+                for (int j = 0; j < rows.Length; j++)
                 {
-                    i++;
-                    continue;
+                    sum += rows[j].rate;
+                    valueArr[j] = sum;
+                    keyArr[j] = rows[j].id;
                 }
-                else
-                {
-                    int startInd = i;
-                    int count = datas.Count(_ => _.gachaId == curdata.gachaId);
-                    int endInd = i+ count-1;
-                    int sum = 0;
-                    
-                    int[] valueArr = new int[count];
-                    int[] keyArr = new int[count];
-                    for (int j = 0; j < count; j++)
-                    {
-                        sum += datas[j+startInd].rate;
-                        valueArr[j] = sum;
-                        keyArr[j] = datas[j+startInd].id;
-                    }
 
-                    GacheInGameData target = new GacheInGameData()
-                    {
-                        gachaId = curdata.gachaId,
-                        gachaType = curdata.gachaType,
-                        rateSum = sum,
-                        rateArray = valueArr,
-                        key = keyArr,
-                    };
-                    ret.Add(curdata.gachaId, target);
-                    
-                    i=endInd+1;
-                }
+                ret.Add(group.Key, new GacheInGameData()
+                {
+                    gachaId = group.Key,
+                    gachaType = rows[0].gachaType,
+                    rateSum = sum,
+                    rateArray = valueArr,
+                    key = keyArr,
+                });
             }
             
             return ret;

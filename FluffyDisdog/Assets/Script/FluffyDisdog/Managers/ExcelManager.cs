@@ -63,157 +63,47 @@ namespace Script.FluffyDisdog.Managers
             
         }
 
+        // 로드한 테이블 에셋의 핸들. 사용 중 언로드되지 않도록 앱 종료 시점에 해제한다. (DEV-09)
+        private readonly List<AsyncOperationHandle> tableHandles = new List<AsyncOperationHandle>();
+
+        private async UniTask<T> LoadTableAsset<T>(string address) where T : UnityEngine.Object
+        {
+            var handle = Addressables.LoadAssetAsync<T>(address);
+            await handle.Task;
+            tableHandles.Add(handle);
+            if (handle.Status != AsyncOperationStatus.Succeeded)
+                Debug.LogError($"[ExcelManager] '{address}' 테이블 로드 실패: {handle.OperationException}");
+            return handle.Result;
+        }
+
+        private void OnApplicationQuit()
+        {
+            foreach (var handle in tableHandles)
+            {
+                if (handle.IsValid())
+                    Addressables.Release(handle);
+            }
+            tableHandles.Clear();
+        }
+
         private async UniTaskVoid LoadTable()
         {
-            AsyncOperationHandle relicHandle =
-                Addressables.LoadAssetAsync<RelicDataTable>("RelicTable");
-            relicHandle.Completed += op =>
-            {
-                var res = op.Result as RelicDataTable;
-                _relicDataTable = res;
-            };
-            await relicHandle;
-            Addressables.Release(relicHandle);
-            
-            AsyncOperationHandle toolhandle =
-                Addressables.LoadAssetAsync<ToolTable>("ToolTable");
-            toolhandle.Completed += op =>
-            {
-                var res = op.Result as ToolTable;
-                _toolTable = res;
-            };
-            await toolhandle;
-            Addressables.Release(toolhandle);
-            
-            AsyncOperationHandle texcelHandle =
-                Addressables.LoadAssetAsync<ToolExcelDataTable>("ToolExcelTable");
-            texcelHandle.Completed += op =>
-            {
-                var res = op.Result as ToolExcelDataTable;
-                _toolExcelDatas = res;
-            };
-            await texcelHandle;
-            Addressables.Release(texcelHandle);
-            
-            AsyncOperationHandle topHandle =
-                Addressables.LoadAssetAsync<ToolCardOptionTable>("ToolCardOptionTable");
-            topHandle.Completed += op =>
-            {
-                var res = op.Result as ToolCardOptionTable;
-                _toolCardOptionTable = res;
-            };
-            await topHandle;
-            Addressables.Release(topHandle);
-            
-            AsyncOperationHandle gachaHandle =
-                Addressables.LoadAssetAsync<GachaTable>("GachaTable");
-            gachaHandle.Completed += op =>
-            {
-                var res = op.Result as GachaTable;
-                _gachaTable = res;
-            };
-            await gachaHandle;
-            Addressables.Release(gachaHandle);
-            
-            AsyncOperationHandle tagHandle =
-                Addressables.LoadAssetAsync<TagTable>("TagTable");
-            tagHandle.Completed += op =>
-            {
-                var res = op.Result as TagTable;
-                _tagTable = res;
-            };
-            await tagHandle;
-            Addressables.Release(tagHandle);
-            
-            AsyncOperationHandle localizeHandle =
-                Addressables.LoadAssetAsync<LocalizeTable>("LocalizeTable");
-            localizeHandle.Completed += op =>
-            {
-                var res = op.Result as LocalizeTable;
-                _localizeTable = res;
-            };
-            await localizeHandle;
-            Addressables.Release(localizeHandle);
-            
-            AsyncOperationHandle packHandle =
-                Addressables.LoadAssetAsync<PackTable>("PackTable");
-            packHandle.Completed += op =>
-            {
-                var res = op.Result as PackTable;
-                _packTable = res;
-            };
-            await packHandle;
-            Addressables.Release(packHandle);
-            
-            AsyncOperationHandle shopItemHandle =
-                Addressables.LoadAssetAsync<ShopItemTable>("ShopItemTable");
-            shopItemHandle.Completed += op =>
-            {
-                var res = op.Result as ShopItemTable;
-                _shopItemTable = res;
-            };
-            await shopItemHandle;
-            Addressables.Release(shopItemHandle);
-            
-            AsyncOperationHandle shopHandle =
-                Addressables.LoadAssetAsync<ShopTable>("ShopTable");
-            shopHandle.Completed += op =>
-            {
-                var res = op.Result as ShopTable;
-                _shopTable = res;
-            };
-            await shopHandle;
-            Addressables.Release(shopHandle);
-            
-            AsyncOperationHandle maphandle =
-                Addressables.LoadAssetAsync<MapTable>("MapTable");
-            maphandle.Completed += op =>
-            {
-                var res = op.Result as MapTable;
-                _mapTable = res;
-            };
-            await maphandle;
-            Addressables.Release(maphandle);
-            
-            AsyncOperationHandle requestHandle =
-                Addressables.LoadAssetAsync<RequestTable>("RequestTable");
-            requestHandle.Completed += op =>
-            {
-                var res = op.Result as RequestTable;
-                _requestTable = res;
-            };
-            await requestHandle;
-            Addressables.Release(requestHandle);
-            
-            AsyncOperationHandle boxhandle =
-                Addressables.LoadAssetAsync<BoxTable>("BoxTable");
-            boxhandle.Completed += op =>
-            {
-                var res = op.Result as BoxTable;
-                _boxTable = res;
-            };
-            await boxhandle;
-            Addressables.Release(boxhandle);
-            
-            AsyncOperationHandle boxItemHandle =
-                Addressables.LoadAssetAsync<BoxItemTable>("BoxItemTable");
-            boxItemHandle.Completed += op =>
-            {
-                var res = op.Result as BoxItemTable;
-                _boxItemTable = res;
-            };
-            await boxItemHandle;
-            Addressables.Release(boxItemHandle);
-            
-            AsyncOperationHandle weightHandle =
-                Addressables.LoadAssetAsync<RequestWeightTable>("RequestWeightTable");
-            weightHandle.Completed += op =>
-            {
-                var res = op.Result as RequestWeightTable;
-                _requestWeightTable = res;
-            };
-            await weightHandle;
-            Addressables.Release(weightHandle);
+            // 로드 순서는 기존과 동일하게 유지한다.
+            _relicDataTable = await LoadTableAsset<RelicDataTable>("RelicTable");
+            _toolTable = await LoadTableAsset<ToolTable>("ToolTable");
+            _toolExcelDatas = await LoadTableAsset<ToolExcelDataTable>("ToolExcelTable");
+            _toolCardOptionTable = await LoadTableAsset<ToolCardOptionTable>("ToolCardOptionTable");
+            _gachaTable = await LoadTableAsset<GachaTable>("GachaTable");
+            _tagTable = await LoadTableAsset<TagTable>("TagTable");
+            _localizeTable = await LoadTableAsset<LocalizeTable>("LocalizeTable");
+            _packTable = await LoadTableAsset<PackTable>("PackTable");
+            _shopItemTable = await LoadTableAsset<ShopItemTable>("ShopItemTable");
+            _shopTable = await LoadTableAsset<ShopTable>("ShopTable");
+            _mapTable = await LoadTableAsset<MapTable>("MapTable");
+            _requestTable = await LoadTableAsset<RequestTable>("RequestTable");
+            _boxTable = await LoadTableAsset<BoxTable>("BoxTable");
+            _boxItemTable = await LoadTableAsset<BoxItemTable>("BoxItemTable");
+            _requestWeightTable = await LoadTableAsset<RequestWeightTable>("RequestWeightTable");
             
             toolDataDic = _toolTable.TryCache();
             relicDataDic = _relicDataTable.TryCache();
@@ -260,16 +150,17 @@ namespace Script.FluffyDisdog.Managers
 
         public ToolCardOpData[] GetToolCardOpData(ToolType t)
         {
+            // id가 99 이하인 슬롯은 옵션 없음이므로 null 슬롯을 만들지 않고 건너뛴다. (DEV-17 e)
             var data = GetToolExcelData(t);
-            var ret = new ToolCardOpData[data.AddedOptionIds.Length];
-            int temp = 0;
+            var ret = new List<ToolCardOpData>(data.AddedOptionIds.Length);
             foreach (var id in data.AddedOptionIds)
             {
-                if(id >99)
-                    ret[temp] = toolCardOpDataDic[id];
-                temp++;
+                if (id > 99 && toolCardOpDataDic.TryGetValue(id, out var op))
+                    ret.Add(op);
+                else if (id > 99)
+                    Debug.LogError($"[ExcelManager] {t}의 카드 옵션 id {id}가 CardAddData에 없습니다.");
             }
-            return ret;
+            return ret.ToArray();
         }
 
         public TagData GetTagData(int id)
@@ -299,7 +190,7 @@ namespace Script.FluffyDisdog.Managers
         public int GetShopCost(string name)
         {
             var shopitem = GetShopItemData(name);
-            return Random.Range(shopitem.costMin, shopitem.costMax+1);
+            return SeedManager.I.StoreRange(shopitem.costMin, shopitem.costMax+1);
         }
 
         public ShopData GetShopData(int key)
@@ -336,12 +227,20 @@ namespace Script.FluffyDisdog.Managers
         {
             if (gacheInGameDataDic.TryGetValue(gachaId, out var gacha))
             {
-                int gachaPoint = Random.Range(0, gacha.rateSum+1);
-                int result = 0;
+                if (gacha.rateSum <= 0)
+                {
+                    Debug.LogError($"[ExcelManager] 가챠 {gachaId}의 확률 합이 0입니다.");
+                    return null;
+                }
+                
+                // rateArray는 누적 합. point를 [0, rateSum)에서 뽑고 '누적합 > point'인 첫 항목을 고르면
+                // 각 항목이 정확히 rate/rateSum 확률로 나오고 rate 0 항목은 절대 나오지 않는다. (DEV-15)
+                int gachaPoint = SeedManager.I.StoreRange(0, gacha.rateSum);
+                int result = gacha.rateArray.Length - 1;
 
                 for (int i = 0; i < gacha.rateArray.Length; i++)
                 {
-                    if (gacha.rateArray[i] >= gachaPoint)
+                    if (gacha.rateArray[i] > gachaPoint)
                     {
                         result = i;
                         break;

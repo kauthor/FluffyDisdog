@@ -44,7 +44,7 @@ namespace FluffyDisdog.RelicCommandData
                     PlayerManager.I.TurnEventSystem.FireEvent(TurnEvent.ToolCalculateStart, calParam);
                     if (nearTarget.Count > 0)
                     {
-                        var target = Random.Range(0, nearTarget.Count);
+                        var target = SeedManager.I.MinorRange(0, nearTarget.Count);
                         nearTarget[target].TryDigBlockForce();
                         TileGameManager.I.TileSet.ShowAndGainScore(calParam, nearTarget[target]);
                         aparam.executedNodes.Add(nearTarget[target]);

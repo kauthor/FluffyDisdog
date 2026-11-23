@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using Script.FluffyDisdog.Managers;
+using UnityEngine;
 
 namespace FluffyDisdog.CardOptionExecuter
 {
@@ -7,8 +8,8 @@ namespace FluffyDisdog.CardOptionExecuter
         protected override void OnSuccess(CardExecuteParam param)
         {
             base.OnSuccess(param);
-            var rate = Random.Range(0, 10000);
-            if (rate > rawData.Values[1])
+            var rate = SeedManager.I.MinorRange(0, 10000);
+            if (rate >= rawData.Values[1])
                 return;
             if (param.target.isTreasure)
             {
