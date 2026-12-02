@@ -131,3 +131,5 @@ MonoBehaviour:
   - {fileID: 748162814057961576, guid: 9710c7872c3afe04f9fbcd4d8326006e, type: 3}
   - {fileID: -4691024582812057125, guid: 8e84da70402b96c4e8836112b4ad62e4, type: 3}
   - {fileID: 6592942971822384220, guid: 9c5890b27f4295c44af44184d54e6865, type: 3}
+  hoverInfoPrefab: {fileID: 6912550288270157330, guid: ff4b2599a4cd227489ee85560fa5ac11,
+    type: 3}
