@@ -132,6 +132,25 @@ namespace Script.FluffyDisdog.Managers
             return toolDataDic[t];
         }
 
+        public bool TryGetToolData(ToolType t, out ToolData data)
+        {
+            data = null;
+            return toolDataDic != null && toolDataDic.TryGetValue(t, out data);
+        }
+
+        /// <summary>
+        /// 모든 태그 데이터 (id 오름차순). 점수 정보표용.
+        /// </summary>
+        public List<TagData> GetAllTagData()
+        {
+            var list = new List<TagData>();
+            if (tagDataDic == null)
+                return list;
+            list.AddRange(tagDataDic.Values);
+            list.Sort((a, b) => a.id.CompareTo(b.id));
+            return list;
+        }
+
         public RelicData GetRelicData(RelicName relicName)
         {
             return relicDataDic[relicName];

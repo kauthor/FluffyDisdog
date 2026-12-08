@@ -93,8 +93,9 @@ namespace FluffyDisdog
             await UniTask.WaitUntil(() => ExcelManager.I.Initialized);
             await UniTask.WaitUntil(() => GameManager.I.Initialized);
             PlayerManager.I.Init();
-            relicSystem.InitStageRelic();
+            // 유물이 InitCommandData에서 점수 보정을 등록하므로 유물 초기화보다 먼저 만든다.
             scoreEmulator=new TileScoreEmulator();
+            relicSystem.InitStageRelic();
             OnGameEnd = null;
             
             var load = UILoadingPopup.NormalLoadStart();

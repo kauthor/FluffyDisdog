@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using FluffyDisdog;
+using Script.FluffyDisdog.TileClass;
 using UnityEngine;
 
 namespace Script.FluffyDisdog.Managers
@@ -35,10 +36,11 @@ namespace Script.FluffyDisdog.Managers
         [SerializeField] private TileGameManager tileGameManager;
 
         private List<int> tagBookmark;
-        private List<NodeSubstate> nodeSubstateBookmark;
+        private List<TileScoreType> tileBookmark;
         
         public List<int> TagBookmark => tagBookmark;
-        public List<NodeSubstate> NodeSubstateBookmark => nodeSubstateBookmark;
+        /// <summary>점수 정보표 타일 탭 즐겨찾기. 앞쪽일수록 최근에 누른 것.</summary>
+        public List<TileScoreType> TileBookmark => tileBookmark;
         
         private TurnEventSystem turnEventSystem;
         
@@ -53,7 +55,7 @@ namespace Script.FluffyDisdog.Managers
             base.Start();
             //Init();
             this.tagBookmark = new List<int>();
-            this.nodeSubstateBookmark = new List<NodeSubstate>();
+            this.tileBookmark = new List<TileScoreType>();
         }
 
         public void TagBookmarkInsert(bool regist = true, int tag = 1)
@@ -64,12 +66,12 @@ namespace Script.FluffyDisdog.Managers
                 this.tagBookmark.Remove(tag);
         }
 
-        public void NodeSubstateBookmarkInsert(bool regist = true, NodeSubstate tag = NodeSubstate.NONE)
+        public void TileBookmarkInsert(bool regist, TileScoreType tile)
         {
-            if(regist && !nodeSubstateBookmark.Contains(tag))
-                this.nodeSubstateBookmark.Insert(0,tag);
-            else if(!regist && nodeSubstateBookmark.Contains(tag))
-                this.nodeSubstateBookmark.Remove(tag);
+            if(regist && !tileBookmark.Contains(tile))
+                this.tileBookmark.Insert(0,tile);
+            else if(!regist && tileBookmark.Contains(tile))
+                this.tileBookmark.Remove(tile);
         }
 
         public void Init()

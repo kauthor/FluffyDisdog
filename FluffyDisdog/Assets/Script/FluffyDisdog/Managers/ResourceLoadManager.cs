@@ -141,7 +141,9 @@ namespace Script.FluffyDisdog.Managers
                     if (rawData == null || string.IsNullOrEmpty(rawData.tagImage) || rawData.tagImage == "0")
                         continue; // 아이콘이 없는 태그(예: id2, id7)는 건너뛴다.
 
-                    var fil = ret != null ? ret.GetSprite(rawData.tagImage) : null;
+                    // 테이블에 확장자(.png)가 붙어 있어도 찾을 수 있게 뗀다.
+                    var spriteName = System.IO.Path.GetFileNameWithoutExtension(rawData.tagImage);
+                    var fil = ret != null ? ret.GetSprite(spriteName) : null;
                     if (fil == null)
                     {
                         Debug.LogWarning($"[ResourceLoadManager] 태그 아이콘 '{rawData.tagImage}'을 아틀라스에서 찾지 못했습니다. (TagData id {i + 1})");

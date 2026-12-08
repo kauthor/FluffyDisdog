@@ -402,9 +402,8 @@ namespace FluffyDisdog
 
         public void ShowAndGainScore(TileEmulatorOptionParam param, TerrainNode target)
         {
-            var score = (int)(100 * (PlayerManager.I.RuntimeStat.ScoreMultiplier + param.addedScoreMulti));
-
-            score += PlayerManager.I.RuntimeStat.ScoreAdd + param.addedScoreAbs;
+            // 점수 표(파괴 기본 + 카드 태그별 점수)로 계산한다. 태그 점수가 0이면 기존 식과 같은 값.
+            var score = TileGameManager.I.ScoreEmulator.CalculateDestroyScore(param, TileGameManager.I.CurrentTool);
             DamageFontPart parameter=null;
 
             if (fontPool.Count > 0)
