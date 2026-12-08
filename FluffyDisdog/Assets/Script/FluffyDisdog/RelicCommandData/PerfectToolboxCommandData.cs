@@ -23,7 +23,8 @@ namespace FluffyDisdog.RelicCommandData
                 var data = ExcelManager.I.GetToolData(draw.toolType);
                 if ((data.tag & targetTag) != 0)
                 {
-                    AccountManager.I.AddGold((int)rawData.Values[0]);
+                    // 스테이지 중 골드는 기록만 하고 클리어 정산 때 지급한다.
+                    TileGameManager.I.GainStageGoldByRelic(relicType, (int)rawData.Values[0]);
                 }
             }
         }

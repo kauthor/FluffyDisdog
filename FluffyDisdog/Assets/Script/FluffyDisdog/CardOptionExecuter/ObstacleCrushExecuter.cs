@@ -14,7 +14,7 @@ namespace FluffyDisdog.CardOptionExecuter
             if (param.target.isObstacle )
             {
                 Debug.Log($"8번 옵션 성공. 성공률 {rawData.Values[1]}");
-                AccountManager.I.AddGold(rawData.Values[0]);
+                TileGameManager.I.GainStageGoldByCurrentCard(rawData.Values[0]);
             }
         }
     }

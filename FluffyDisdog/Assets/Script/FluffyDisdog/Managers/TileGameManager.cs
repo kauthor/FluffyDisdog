@@ -59,8 +59,8 @@ namespace FluffyDisdog
         private IntReactiveFluffyProperty currentScore;
         public IntReactiveFluffyProperty CurrentScore => currentScore;
 
-        private int additionalGold = 0;
-        public int AdditionalGold => additionalGold;
+        // 스테이지 중 얻은 골드 기록. 클리어 정산 팝업에서 한 번에 지급한다.
+        private readonly StageGoldLedger goldLedger = new StageGoldLedger();
 
         private bool isGameRunning
         {
@@ -169,7 +169,7 @@ namespace FluffyDisdog
         private void InitLevel(LevelData before, int newLevel)
         {
             //일단 임시 데이터로 만든다.
-            additionalGold = 0;
+            goldLedger.Reset();
             if(before == null)
                 _levelData = new LevelData(800 , 8);
             else _levelData = new LevelData(before.Goal + GetGoalIncrease(newLevel), 8);
@@ -236,11 +236,32 @@ namespace FluffyDisdog
             else
             {
                 EndScore();
-                UIStageClearPopup.OpenPopup(currentScore.Value/100 + additionalGold);
+                bool perfect = _tileSet != null && !_tileSet.HasRemainingBreakableTile();
+                var report = goldLedger.BuildReport(currentScore.Value / 100, perfect, relicSystem?.RelicList);
+                UIStageClearPopup.OpenPopup(report, StageRewardCardCount);
             }
         }
-        
-        public void GainAdditionalGold(int add) => additionalGold += add;
+
+        /// <summary>
+        /// 스테이지 클리어 보상으로 얻는 카드 수 = 카드 선택창 횟수 x 선택창 하나에서 가져갈 수 있는 매수.
+        /// 지금은 선택창 1회, 1장 고정. 유물 등으로 늘어나면 여기서 계산한다.
+        /// </summary>
+        public int StageRewardCardCount => 1 * 1;
+
+        /// <summary>
+        /// 스테이지 중 얻은 골드를 기록한다. 지갑에는 클리어 정산 때 들어간다.
+        /// </summary>
+        public void GainStageGold(StageGoldSource source, int sourceId, int amount)
+            => goldLedger.Add(source, sourceId, amount);
+
+        public void GainStageGoldByRelic(RelicName relic, int amount)
+            => goldLedger.Add(StageGoldSource.Relic, (int)relic, amount);
+
+        /// <summary>
+        /// 지금 사용 중인 카드로 얻은 골드 (카드 태그·추가 옵션).
+        /// </summary>
+        public void GainStageGoldByCurrentCard(int amount)
+            => goldLedger.Add(StageGoldSource.Card, (int)currentTool, amount);
     }
 }
 

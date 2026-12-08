@@ -720,6 +720,22 @@ namespace FluffyDisdog
             return candidates[SeedManager.I.MinorRange(0, candidates.Count)];
         }
 
+        /// <summary>
+        /// 아직 부술 수 있는 타일(일반·보물)이 남아 있는지. 퍼펙트 클리어 판정용.
+        /// 장애물은 일반 타격으로 부술 수 없으므로 판정에서 제외한다.
+        /// </summary>
+        public bool HasRemainingBreakableTile()
+        {
+            if (currentLevelSet == null || nodes == null)
+                return true;
+            foreach (var node in nodes)
+            {
+                if (node != null && node.IsDiggable() && !node.isObstacle)
+                    return true;
+            }
+            return false;
+        }
+
         public void UpdateValidNodeCount()
         {
             int valid = 0;

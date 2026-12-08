@@ -34,6 +34,7 @@ namespace Script.FluffyDisdog.Managers
         TileCrackSfx=11,
         TileFailSfx=12,
         MultiTileDestroy1Sfx=13,
+        StageClearRowSfx=14, // 스테이지 클리어 정산 목록 한 줄 올라갈 때 (시스템 BEEP)
     }
     
     

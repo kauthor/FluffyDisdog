@@ -26,7 +26,7 @@ namespace FluffyDisdog.RelicCommandData
                 var data = ExcelManager.I.GetToolExcelData(des.tool.ToolType);
                 if ((data.ToolTag & ToolTag.Sixth) != 0)
                 {
-                    TileGameManager.I.GainAdditionalGold(1);
+                    TileGameManager.I.GainStageGoldByRelic(relicType, 1);
                 }
             }
         }
