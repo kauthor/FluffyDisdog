@@ -1,5 +1,5 @@
 Key,Locale_Key,Locale_Des,Relic_Image,Relic_Rarity,Value_01,Value_02,Value_03,Value_04,Value_05,Value_06,Value_07,Value_08,Value_09,Value_10
-relic101,relic101_Name,relic101_Des,Relic101.png,1,3,0,0,0,0,0,0,0,0,0
+relic101,relic101_Name,relic101_Des,Relic101.png,1,300,0,0,0,0,0,0,0,0,0
 relic102,relic102_Name,relic102_Des,Relic102.png,1,1.25,0,0,0,0,0,0,0,0,0
 relic103,relic103_Name,relic103_Des,Relic103.png,1,3000,0,0,0,0,0,0,0,0,0
 relic104,relic104_Name,relic104_Des,Relic104.png,1,1,0,0,0,0,0,0,0,0,0

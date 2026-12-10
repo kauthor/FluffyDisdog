@@ -7,8 +7,8 @@ ID,Card_Key,Card_Name_Locale,Card_Des_Locale,Card_type,Char_type,Card_Upgraded_T
 106,Card_GoldenShovel_Enhanced,Card_GoldenShovel_Enhanced_Name,Card_GoldenShovel_Enhanced_Des,1,2,2,Card_GoldenShovel,1,1,96,0,0,0,0,0,0,Card_Effect_101,Card_Illust_106
 107,Card_Axe,Card_Axe_Name,Card_Axe_Des,1,2,1,Card_Axe_Enhanced,1,1,32,0,0,0,0,0,0,Card_Effect_107,Card_Illust_107
 108,Card_Axe_Enhanced,Card_Axe_Enhanced_Name,Card_Axe_Enhanced_Des,1,2,2,Card_Axe,1,1,32,0,0,0,0,0,0,Card_Effect_107,Card_Illust_108
-109,Card_CrossChisel,Card_Cross_Chisel_Name,Card_Cross_Chisel_Des,1,2,1,Card_Cross Chisel_Enhanced,2,1,32,0,0,0,0,0,0,Card_Effect_109,Card_Illust_109
-110,Card_CrossChisel_Enhanced,Card_Cross_Chisel_Enhanced_Name,Card_Cross_Chisel_Enhanced_Des,1,2,2,Card_Cross Chisel,2,1,32,0,0,0,0,0,0,Card_Effect_109,Card_Illust_110
+109,Card_CrossChisel,Card_Cross_Chisel_Name,Card_Cross_Chisel_Des,1,2,1,Card_CrossChisel_Enhanced,2,1,32,0,0,0,0,0,0,Card_Effect_109,Card_Illust_109
+110,Card_CrossChisel_Enhanced,Card_Cross_Chisel_Enhanced_Name,Card_Cross_Chisel_Enhanced_Des,1,2,2,Card_CrossChisel,2,1,32,0,0,0,0,0,0,Card_Effect_109,Card_Illust_110
 111,Card_Pickaxe,Card_Pickaxe_Name,Card_Pickaxe_Des,1,2,1,Card_Pickaxe_Enhanced,2,1,32,0,0,0,0,0,0,Card_Effect_111,Card_Illust_111
 112,Card_Pickaxe_Enhanced,Card_Pickaxe_Enhanced_Name,Card_Pickaxe_Enhanced_Des,1,2,2,Card_Pickaxe,2,1,32,0,0,0,0,0,0,Card_Effect_111,Card_Illust_112
 113,Card_Slingshot,Card_Slingshot_Name,Card_Slingshot_Des,1,2,1,Card_Slingshot_Enhanced,2,1,32,0,101,0,0,0,0,Card_Effect_101,Card_Illust_113
@@ -19,16 +19,16 @@ ID,Card_Key,Card_Name_Locale,Card_Des_Locale,Card_type,Char_type,Card_Upgraded_T
 118,Card_ConcentratedCrossDrill_Enhanced,Card_ConcentratedCrossDrill_Enhanced_Name,Card_ConcentratedCrossDrill_Enhanced_Des,1,2,2,Card_ConcentratedCrossDrill,2,1,32,0,0,0,0,0,0,Card_Effect_115,Card_Illust_118
 119,Card_GoldenAxe,Card_GoldenAxe_Name,Card_GoldenAxe_Des,1,2,1,Card_GoldenAxe_Enhanced,2,1,96,0,0,0,0,0,0,Card_Effect_107,Card_Illust_119
 120,Card_GoldenAxe_Enhanced,Card_GoldenAxe_Enhanced_Name,Card_GoldenAxe_Enhanced_Des,1,2,2,Card_GoldenAxe,2,1,96,0,0,0,0,0,0,Card_Effect_107,Card_Illust_120
-121,Card_LargeScissors,Card_Large_Scissors_Name,Card_Large_Scissors_Des,1,2,1,Card_Large Scissors_Enhanced,2,1,32,0,0,0,0,0,0,Card_Effect_121,Card_Illust_121
-122,Card_LargeScissors_Enhanced,Card_Large_Scissors_Enhanced_Name,Card_Large_Scissors_Enhanced_Des,1,2,2,Card_Large Scissors,2,1,32,0,0,0,0,0,0,Card_Effect_121,Card_Illust_122
+121,Card_LargeScissors,Card_Large_Scissors_Name,Card_Large_Scissors_Des,1,2,1,Card_LargeScissors_Enhanced,2,1,32,0,0,0,0,0,0,Card_Effect_121,Card_Illust_121
+122,Card_LargeScissors_Enhanced,Card_Large_Scissors_Enhanced_Name,Card_Large_Scissors_Enhanced_Des,1,2,2,Card_LargeScissors,2,1,32,0,0,0,0,0,0,Card_Effect_121,Card_Illust_122
 123,Card_WeakeningNormal,Card_WeakeningNormal_Name,Card_WeakeningNormal_Des,1,2,0,0,1,1,128,0,112,0,0,0,0,Card_Effect_101,Card_Illust_123
 124,Card_WeakeningRare,Card_WeakeningRare_Name,Card_WeakeningRare_Des,1,2,0,0,2,1,128,0,112,0,0,0,0,Card_Effect_124,Card_Illust_124
 125,Card_WeakeningUnique,Card_WeakeningUnique_Name,Card_WeakeningUnique_Des,1,2,0,0,3,1,128,0,112,0,0,0,0,Card_Effect_125,Card_Illust_125
 126,Card_Bag,Card_Bag_Name,Card_Bag_Des,2,2,0,0,1,1,0,0,0,0,0,0,0,0,Card_Illust_126
 127,Card_ToolTransformation,Card_ToolTransformation_Name,Card_ToolTransformation_Des,2,2,0,0,1,1,0,0,0,0,0,0,0,0,Card_Illust_127
 128,Card_ToolEnhancement,Card_ToolEnhancement_Name,Card_ToolEnhancement_Des,2,2,0,0,1,1,0,0,0,0,0,0,0,0,Card_Illust_128
-129,Card_AdventurerTorch,Card_AdventurerTorch_Name,Card_AdventurerTorch_Des,1,2,1,Card_Adventurer'sTorch_Enhanced,3,1,32,0,0,0,0,0,0,Card_Effect_124,Card_Illust_129
-130,Card_AdventurerTorch_Enhanced,Card_AdventurerTorch_Enhanced_Name,Card_AdventurerTorch_Enhanced_Des,1,2,2,Card_Adventurer'sTorch,3,1,32,0,0,0,0,0,0,Card_Effect_124,Card_Illust_130
+129,Card_AdventurerTorch,Card_AdventurerTorch_Name,Card_AdventurerTorch_Des,1,2,1,Card_AdventurerTorch_Enhanced,3,1,32,0,0,0,0,0,0,Card_Effect_124,Card_Illust_129
+130,Card_AdventurerTorch_Enhanced,Card_AdventurerTorch_Enhanced_Name,Card_AdventurerTorch_Enhanced_Des,1,2,2,Card_AdventurerTorch,3,1,32,0,0,0,0,0,0,Card_Effect_124,Card_Illust_130
 131,Card_HammerOfMemory,Card_HammerOfMemory_Name,Card_HammerOfMemory_Des,1,2,1,Card_HammerOfMemory_Enhanced,3,1,32,0,0,0,0,0,0,Card_Effect_101,Card_Illust_131
 132,Card_HammerOfMemory_Enhanced,Card_HammerOfMemory_Enhanced_Name,Card_HammerOfMemory_Enhanced_Des,1,2,2,Card_HammerOfMemory,3,1,32,0,0,0,0,0,0,Card_Effect_101,Card_Illust_132
 133,Card_RiftStartumAnalysis,Card_RiftStartumAnalysis_Name,Card_RiftStartumAnalysis_Des,1,2,1,Card_RiftStartumAnalysis_Enhanced,3,1,32,0,0,0,0,0,0,Card_Effect_133,Card_Illust_133
