@@ -449,11 +449,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3579b750a8a24c00ad9fd8afc3899e4e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  imgIcon: {fileID: 2153122351446832061}
   txtBaseScore: {fileID: 4378608325227162728}
   txtMulti: {fileID: 2664753467246640951}
-  tag: 1
+  txtFlat: {fileID: 0}
   btnBookmark: {fileID: 5588987058157636242}
   imgBookmark: {fileID: 7953872423787677184}
+  bookmarkOff: {fileID: 0}
 --- !u!1 &2807050258036203625
 GameObject:
   m_ObjectHideFlags: 0

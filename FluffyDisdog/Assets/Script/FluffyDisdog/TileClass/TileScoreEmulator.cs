@@ -13,10 +13,10 @@ namespace Script.FluffyDisdog.TileClass
         Normal = 0,        // 일반 파괴
         Crack = 1,         // 균열: 파괴(기본) 점수와 연동, 후 균열 전용 유물 적용
         Afterimage = 2,    // 잔상: 기본 0 x 0
-        BurnDestroy = 3,   // 연소 파괴: 기본 0 x 1
-        ShockEffect = 4,   // 감전 효과: (파괴 점수 x 파괴 배율 x 0.1), 후 감전 유물 적용
-        ShockDestroy = 5,  // 감전 파괴: (파괴 점수 x 파괴 배율) x -1
-        FreezeDestroy = 6, // 빙결 파괴: 파괴(기본) 점수와 연동, 후 빙결 유물 적용
+        Effect = 3,   // 연소 파괴: 기본 0 x 1
+        //ShockEffect = 4,   // 감전 효과: (파괴 점수 x 파괴 배율 x 0.1), 후 감전 유물 적용
+        //ShockDestroy = 5,  // 감전 파괴: (파괴 점수 x 파괴 배율) x -1
+        //FreezeDestroy = 6, // 빙결 파괴: 파괴(기본) 점수와 연동, 후 빙결 유물 적용
     }
 
     /// <summary>
@@ -126,10 +126,11 @@ namespace Script.FluffyDisdog.TileClass
                 yield return TileScoreType.Normal;
                 yield return TileScoreType.Crack;
                 yield return TileScoreType.Afterimage;
-                yield return TileScoreType.BurnDestroy;
-                yield return TileScoreType.ShockDestroy;
-                yield return TileScoreType.ShockEffect;
-                yield return TileScoreType.FreezeDestroy;
+                yield return TileScoreType.Effect;
+                //yield return TileScoreType.BurnDestroy;
+                //yield return TileScoreType.ShockDestroy;
+                //yield return TileScoreType.ShockEffect;
+                //yield return TileScoreType.FreezeDestroy;
             }
         }
 
