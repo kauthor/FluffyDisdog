@@ -17,59 +17,79 @@ MonoBehaviour:
     bit: 1
     nameKey: Tag_Name_1
     descKey: Tag_Des_1
-    tagImage: Tag_Tool
-    values: 000000000000000000000000
+    tagImage: Tag_Weapon
+    values: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 2
     bit: 2
     nameKey: Tag_Name_2
     descKey: Tag_Des_2
-    tagImage: Tag_Weapon
-    values: 000000000000000000000000
+    tagImage: 0
+    values: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 3
     bit: 4
     nameKey: Tag_Name_3
     descKey: Tag_Des_3
-    tagImage: Tag_Mana
-    values: 000000000000000000000000
+    tagImage: Tag_Flame
+    values: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 4
     bit: 8
     nameKey: Tag_Name_4
     descKey: Tag_Des_4
     tagImage: Tag_Ice
-    values: 000000000000000000000000
+    values: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 5
     bit: 16
     nameKey: Tag_Name_5
     descKey: Tag_Des_5
-    tagImage: Tag_Flame
-    values: 000000000000000000000000
+    tagImage: Tag_Electric
+    values: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 6
     bit: 32
     nameKey: Tag_Name_6
     descKey: Tag_Des_6
-    tagImage: Tag_Electric
-    values: f4010000f4010000f4010000
+    tagImage: Tag_Tool
+    values: f4010000581b00000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 7
     bit: 64
     nameKey: Tag_Name_7
     descKey: Tag_Des_7
-    tagImage: Tag_Consumable
-    values: 010000000100000001000000
+    tagImage: 0
+    values: 01000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 8
     bit: 128
     nameKey: Tag_Name_8
     descKey: Tag_Des_8
-    tagImage: Tag_Magic
-    values: 000000000000000000000000
+    tagImage: Tag_Consumable
+    values: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 9
     bit: 256
     nameKey: Tag_Name_9
     descKey: Tag_Des_9
-    tagImage: Card_Tag_009
-    values: 000000000000000000000000
+    tagImage: Tag_Mana
+    values: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
   - id: 10
     bit: 512
     nameKey: Tag_Name_10
     descKey: Tag_Des_10
-    tagImage: Card_Tag_010
-    values: 000000000000000000000000
+    tagImage: Tag_Magic
+    values: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+    scoreBase: 0
+    scoreMulti: 0
