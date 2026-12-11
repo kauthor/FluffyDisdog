@@ -13,7 +13,7 @@ namespace FluffyDisdog.RelicCommandData
             base.OnExecuteCommand(param);
             if (param is TileEmulatorOptionParam dig)
             {
-                var rand = Random.Range(0, 10000);
+                var rand = SeedManager.I.MinorRange(0, 10000);
                 if(rand < rawData.Values[0])
                    dig.target.SubstateSystem.SetState(NodeSubstate.Crack);
             }

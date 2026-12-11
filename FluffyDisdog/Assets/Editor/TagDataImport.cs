@@ -16,6 +16,28 @@ namespace Editor
             EditorWindow.GetWindow(typeof(TagDataImport));
         }
 
+        private static int ParseInt(System.Data.DataRow row, int index, int columns)
+        {
+            if (index >= columns)
+                return 0;
+            var text = row[index]?.ToString();
+            if (string.IsNullOrWhiteSpace(text))
+                return 0;
+            return double.TryParse(text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var d) ? (int)d : 0;
+        }
+
+        private static float ParseFloat(System.Data.DataRow row, int index, int columns)
+        {
+            if (index >= columns)
+                return 0f;
+            var text = row[index]?.ToString();
+            if (string.IsNullOrWhiteSpace(text))
+                return 0f;
+            return float.TryParse(text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var f) ? f : 0f;
+        }
+
         private void OnGUI()
         {
             
@@ -50,23 +72,31 @@ namespace Editor
 
                         for (int j = 1; j < rows.Count; j++)
                         {
-                            string data1 = rows[j][0].ToString();
-                            string data2 = rows[j][1].ToString();
-                            string data3 = rows[j][2].ToString();
-                            string data4 = rows[j][3].ToString();
-                            string data5 = rows[j][4].ToString();
-                            string data6 = rows[j][5].ToString();
-                            string data7 = rows[j][6].ToString();
-                            string data8 = rows[j][7].ToString();
+                            var row = rows[j];
+                            int columns = row.ItemArray.Length;
+
+                            string data1 = row[0].ToString();
+                            string data2 = row[1].ToString();
+                            string data3 = row[2].ToString();
+                            string data4 = row[3].ToString();
+                            // 이미지 이름은 확장자 없이 저장 (아틀라스 스프라이트 이름과 맞춤)
+                            string data5 = Path.GetFileNameWithoutExtension(row[4].ToString());
 
                             int relicId = int.Parse(data1);
                             int bit = int.Parse(data2);
-                            int[] values = new[]
-                            {
-                                int.Parse(data6), int.Parse(data6), int.Parse(data6)
-                            };
 
-                            baseArr[j - 1] = new TagData(relicId, bit,data3,data4,data5, values);
+                            // Value_1 ~ Value_10 (열 5~14). 기존 코드는 Value_1만 3번 넣고 있었다.
+                            const int valueStart = 5;
+                            const int valueCount = 10;
+                            int[] values = new int[valueCount];
+                            for (int v = 0; v < valueCount; v++)
+                                values[v] = ParseInt(row, valueStart + v, columns);
+
+                            // Score_Base(열 15), Score_Multi(열 16): 점수 정보표 태그 점수. 없으면 0
+                            int scoreBase = ParseInt(row, 15, columns);
+                            float scoreMulti = ParseFloat(row, 16, columns);
+
+                            baseArr[j - 1] = new TagData(relicId, bit, data3, data4, data5, values, scoreBase, scoreMulti);
                         }
 
                         tableAsset.SetTagData(baseArr);

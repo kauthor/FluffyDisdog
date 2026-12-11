@@ -20,6 +20,8 @@ namespace FluffyDisdog.RelicCommandData
             {
                 var rand = TileGameManager.I.TileSet.GetRandomNode(_ =>
                     _.CurrentState == NodeState.Raw && !_.isObstacle && !_.isTreasure);
+                if (rand == null) // 후보가 없으면 효과 생략 (DEV-08)
+                    break;
                 rand.EnableNode(false);
             }
         }

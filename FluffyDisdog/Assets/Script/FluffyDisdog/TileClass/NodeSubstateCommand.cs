@@ -1,4 +1,5 @@
 ﻿using FluffyDisdog;
+using Script.FluffyDisdog.Managers;
 using UnityEngine;
 
 namespace Script.FluffyDisdog.TileClass
@@ -105,7 +106,7 @@ namespace Script.FluffyDisdog.TileClass
             infestTarget.RemoveAll(_ => _.SubstateSystem.Is(NodeSubstate.Infest));
             if (infestTarget.Count > 0)
             {
-                var target = Random.Range(0, infestTarget.Count);
+                var target = SeedManager.I.MinorRange(0, infestTarget.Count);
                 infestTarget[target].SubstateSystem.SetState(NodeSubstate.Infest);
             }
         }

@@ -1,5 +1,6 @@
 using FluffyDisdog.Data.RelicData;
 using Script.FluffyDisdog.Managers;
+using Script.FluffyDisdog.TileClass;
 
 namespace FluffyDisdog.RelicCommandData
 {
@@ -23,6 +24,8 @@ namespace FluffyDisdog.RelicCommandData
         {
             base.InitCommandData(data);
             PlayerManager.I.TurnEventSystem.AddEvent(TurnEvent.TileDigged, ExecuteCommand, this);
+            // 점수 정보표 균열 행에 표시
+            TileGameManager.I.ScoreEmulator?.AddTileFlatBonus(TileScoreType.Crack, (int)rawData.Values[0]);
         }
     }
 }

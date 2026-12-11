@@ -60,14 +60,18 @@ namespace Script.FluffyDisdog.Managers
             cardUsedCount++;
             if (excelData != null)
             {
+                // 태그는 비트 플래그이므로 비트별로 독립 판정한다. (예: 황금삽 = 도구 32 + 골드 64)
                 var tag = excelData.ToolTag;
+                bool removed = false;
                 if (((int)tag & 128) != 0)
                 {
                     PlayerManager.I.TurnEventSystem.FireEvent(TurnEvent.ToolDestroyed);
                     DeckManager.I.RemoveCard(this);
+                    removed = true;
                     Debug.Log("소모성 태그 카드 소진.");
                 }
-                else if (((int)tag & 32) != 0)
+
+                if (!removed && ((int)tag & 32) != 0)
                 {
                     var seed = SeedManager.I.GetMinor();
                     var rand = seed % 10000;
@@ -85,10 +89,13 @@ namespace Script.FluffyDisdog.Managers
                     else
                         Debug.Log($"카드 {cardUsedCount}회째 사용.");
                 }
-                else if (((int)tag & 64) != 0)
+
+                // 기획 결정(PLAN-04): 같은 사용에서 도구가 파괴되어도 골드는 지급한다.
+                if (((int)tag & 64) != 0)
                 {
                     var tagdata = ExcelManager.I.GetTagData(7);
-                    AccountManager.I.AddGold(tagdata.values[0]);
+                    // 스테이지 중 골드는 기록만 하고 클리어 정산 때 지급한다.
+                    TileGameManager.I.GainStageGold(StageGoldSource.Card, (int)ToolType, tagdata.values[0]);
                     
                     Debug.Log("골드 획득 태그 발동.");
                 }
@@ -101,7 +108,8 @@ namespace Script.FluffyDisdog.Managers
         private ToolType currentType;
 
         private List<CardInGame> hand;
-        private bool[] cardUseState;
+        // 드로우로 핸드가 늘어날 수 있으므로 고정 배열이 아닌 리스트로 관리한다. (DEV-02)
+        private List<bool> cardUseState;
         public List<CardInGame> Hand => hand;
         
         private List<CardInGame> graveyard;
@@ -182,14 +190,16 @@ namespace Script.FluffyDisdog.Managers
                 });
             }
 
-            var rand = new Random();
+            // 같은 시드면 같은 덱 순서가 나오도록 스테이지 시드로 섞는다. (DEV-16)
 #if UNITY_EDITOR
             if (!debugMod)
 #endif
-            trueDeck = trueDeck.OrderBy(_ => rand.Next()).ToList();
+            SeedManager.I.ShuffleMinor(trueDeck);
 
             //일단은 타일을 클릭하면 드로우 하게 하자
             TileGameManager.I.BindTileClickedHandler(OnDigged);
+            stageEndPending = false;
+            TileGameManager.I.BindTurnEndResolvedHandler(OnTurnEndResolved);
             onCardUse = null;
             handMax = maxHandCard + (TileGameManager.I.RelicSystem.RelicList.Contains(RelicName.ExpandedBackpack) ? 1:0);
             SetHand();
@@ -213,6 +223,15 @@ namespace Script.FluffyDisdog.Managers
             if(currentCard!=null)
                 currentCard.Executor.PostEffect(param);
         }*/
+
+        /// <summary>
+        /// 런 재시작용. 다음 Init에서 시작 덱으로 다시 구성된다.
+        /// </summary>
+        public void ResetRunDeck()
+        {
+            trueDeck = null;
+            DeckList = null;
+        }
 
         public void TryAddDeck(ToolType tool)
         {
@@ -259,10 +278,9 @@ namespace Script.FluffyDisdog.Managers
                     });
                     hand.Add(trueDeck[i]);
                 }
-                cardUseState = new bool[startHand.Length];
+                cardUseState = Enumerable.Repeat(false, hand.Count).ToList();
                 foreach (var item in trueDeck)
                     deckExceptHand.Add(item);
-                cardUseState.ForEach(_ => _ = false);
             }
             else
             {
@@ -283,8 +301,7 @@ namespace Script.FluffyDisdog.Managers
                     }
                 }
 
-                cardUseState = new bool[l];
-                cardUseState.ForEach(_ => _ = false);
+                cardUseState = Enumerable.Repeat(false, hand.Count).ToList();
 #if UNITY_EDITOR
                 
             }
@@ -325,11 +342,22 @@ namespace Script.FluffyDisdog.Managers
             if (currentDigged >= hand.Count)
             {
                 currentType = ToolType.None;
-                var gameEnd = TileGameManager.I.EndStage();
-                
-                TileGameManager.I.GameOverProcess(gameEnd);
+                // 스테이지 종료 판정은 이번 턴의 TurnEnd 효과가 반영된 뒤 OnTurnEndResolved에서 한다. (DEV-14 / PLAN-08)
+                stageEndPending = true;
                 return;
             }
+        }
+
+        private bool stageEndPending = false;
+
+        private void OnTurnEndResolved()
+        {
+            if (!stageEndPending)
+                return;
+            stageEndPending = false;
+
+            var gameEnd = TileGameManager.I.EndStage();
+            TileGameManager.I.GameOverProcess(gameEnd);
         }
 
         /*public ToolType GetRandomCardFromDeck()
@@ -369,6 +397,7 @@ namespace Script.FluffyDisdog.Managers
                 if (newCard != null && newCard.ToolType > ToolType.None)
                 {
                     hand.Add(newCard);
+                    cardUseState.Add(false);
                     deckExceptHand.Remove(newCard);
                     onCardDraw?.Invoke(hand.Count);
                     
@@ -381,6 +410,7 @@ namespace Script.FluffyDisdog.Managers
             {
                 var newCard = deckExceptHand[0];
                 hand.Add(newCard);
+                cardUseState.Add(false);
                 deckExceptHand.Remove(newCard);
                 onCardDraw?.Invoke(hand.Count);
                 return newCard;

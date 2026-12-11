@@ -35,6 +35,7 @@ namespace FluffyDisdog.RelicCommandData
                 { RelicName.AfterimageEngraving, () => new AfterimageEngravingCommandData() },
                 { RelicName.PrecisionScope, () => new PrecisionScopeCommandData() },
                 { RelicName.HorizontalStabilizer, () => new HorizontalStabilizerCommandData() },
+                { RelicName.VerticalStabilizer, () => new VerticalStabilizerCommandData() },
             };
 
         public abstract RelicName relicType { get; }
@@ -65,6 +66,7 @@ namespace FluffyDisdog.RelicCommandData
             }
 
             // fallback to default
+            UnityEngine.Debug.LogError($"[RelicCommandData] {rawData.relicName} 이(가) factoryMap에 등록되지 않아 Oil로 대체됩니다.");
             var fallback = new OilCommandData();
             fallback.InitCommandData(rawData);
             return fallback;

@@ -29,10 +29,12 @@ namespace FluffyDisdog.CardOptionExecuter
             //addedRate+= calParam.addRate;
             for (int i = 0; i < amount; i++)
             {
-                if (Random.Range(0, 10000) < rawData.Values[1])
+                if (SeedManager.I.MinorRange(0, 10000) < rawData.Values[1])
                 {
                     Debug.Log($"1번 옵션 성공. 성공률 {rawData.Values[1]}");
                     var tile = TileGameManager.I.TileSet.GetRandomNode(_=>_.ValidNode()&&!_.isObstacle);
+                    if (tile == null) // 남은 타일이 없으면 효과 생략 (DEV-08)
+                        break;
                     tile.TryDigBlockForce();
                     TileGameManager.I.TileSet.ShowAndGainScore(calParam, tile);
                 }

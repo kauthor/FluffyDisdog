@@ -18,6 +18,10 @@ namespace FluffyDisdog.UI
             relicName = relic;
             //txtRelicName.text = relicName.ToString();
             txtRelicName.gameObject.SetActive(false);
+
+            // 유물 아이콘 마우스오버 시 유물 이름·설명 표시
+            imgRelicIcon.raycastTarget = true;
+            UIHoverInfoTarget.GetOrAdd(gameObject).SetRelic(relic);
             
             ResourceLoadManager.I.LoadSpriteAtlasResource(ResourceAddress.RelicIcon,$"Relic{(int)relicName}", _ =>
             {

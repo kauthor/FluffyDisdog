@@ -18,8 +18,16 @@ namespace Script.FluffyDisdog.TileClass
         public override void Execute()
         {
             parentTileSet.TryAddExecutedNode(node);
-            PlayerManager.I.TurnEventSystem.AddEvent(TurnEvent.ToolConsumed, ToolSafe, this);
+            // 보물을 깬 카드가 아니라 '다음 카드'를 보호하도록, 다음 턴 시작 시점에 소모 판정 이벤트를 건다. (DEV-03)
+            PlayerManager.I.TurnEventSystem.AddEvent(TurnEvent.TurnStart, ArmToolSafe, this);
             node.EnableNode(false);
+        }
+
+        private void ArmToolSafe(TurnEventOptionParam param)
+        {
+            PlayerManager.I.TurnEventSystem.RemoveEvent(TurnEvent.TurnStart, ArmToolSafe, this);
+            // ToolConsumed는 빈 파라미터로 발동되므로, 소모 여부를 바꿀 수 있는 ToolConsumeDesire를 구독한다.
+            PlayerManager.I.TurnEventSystem.AddEvent(TurnEvent.ToolConsumeDesire, ToolSafe, this);
         }
 
         private void ToolSafe(TurnEventOptionParam param)

@@ -10,7 +10,7 @@ namespace FluffyDisdog.CardOptionExecuter
             if (param.target.isTreasure)
             {
                 Debug.Log($"4번 옵션 성공.");
-                AccountManager.I.AddGold(rawData.Values[0]);
+                TileGameManager.I.GainStageGoldByCurrentCard(rawData.Values[0]);
             }
         }
     }
