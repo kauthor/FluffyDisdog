@@ -110,8 +110,8 @@ namespace Script.FluffyDisdog.TileClass
                 case TileScoreType.Crack:
                     return new ScoreRowValue(destroy.Base, destroy.Multi, flat, true);
                 case TileScoreType.Afterimage:
-                    // 잔상 상태가 아직 게임에 없음. 구현되면 기획값(0 x 0)으로 implemented를 켠다.
-                    return ScoreRowValue.NotImplemented;
+                    // 잔상은 이미 부서진 자리라 기본 0점 (기획: 05_점수와 목표 점수)
+                    return new ScoreRowValue(0f, 0f, 0, true);
                 default:
                     // 연소·감전·빙결: 아직 게임에 없음.
                     // 구현 시 기획값: 연소 0 x 1 / 감전 효과 (파괴 x 배율 x 0.1) / 감전 파괴 (파괴 x 배율) x -1 / 빙결 = 파괴 연동

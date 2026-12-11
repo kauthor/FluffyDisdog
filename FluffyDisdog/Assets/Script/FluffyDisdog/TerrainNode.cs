@@ -158,7 +158,8 @@ namespace FluffyDisdog
 
         public void SetState(NodeSubstate ns)
         {
-            if (Owner.isObstacle || Owner.isTreasure)
+            // 균열·전염은 방해·보물 타일에 붙지 않는다. 암흑은 타일 정체를 가리는 상태라 모든 타일에 붙는다.
+            if ((Owner.isObstacle || Owner.isTreasure) && ns != NodeSubstate.Dark)
                 return;
             currentState |= ns;
             if (!_commands.ContainsKey(ns))
@@ -222,6 +223,10 @@ namespace FluffyDisdog
         [SerializeField] private Sprite[] treasurePool;
         [SerializeField] private Sprite[] obstaclePool;
         [SerializeField] private Sprite afterImageSprite;
+        [Tooltip("잔상 색. afterImageSprite가 없으면 일반 타일 그림에 이 색을 입힌다 (파란 홀로그램 느낌)")]
+        [SerializeField] private Color afterImageColor = new Color(0.55f, 0.8f, 1f, 0.55f);
+        [Tooltip("암흑 전용 그림(substatesKey에 Dark)이 없을 때 타일에 입히는 색")]
+        [SerializeField] private Color darkFallbackColor = new Color(0.18f, 0.18f, 0.22f, 1f);
         [SerializeField] private Transform mouseOverEffect;
         [SerializeField] private TextMeshProUGUI txtRate;
         [SerializeField] private TextMeshProUGUI[] txtRateOutlines;
@@ -316,6 +321,7 @@ namespace FluffyDisdog
         [Button]
         private void UpdateSprite()
         {
+            _renderer.color = Color.white;
             switch (blockType)
             {
                 case NodeType.NONE:
@@ -380,7 +386,18 @@ namespace FluffyDisdog
         private bool ExecuteAndCheckDestroyed()
         {
             Executer?.Execute();
-            return !IsDiggable();
+            bool destroyed = !IsDiggable();
+            LeaveAfterImageIfDestroyed();
+            return destroyed;
+        }
+
+        /// <summary>
+        /// 타일이 부서진 자리에 잔상을 남긴다. (기획: 02_타일 - 잔상)
+        /// </summary>
+        private void LeaveAfterImageIfDestroyed()
+        {
+            if (currentState == NodeState.Digged)
+                BecomeAfterImage();
         }
 
         public bool TryDigBlockForce()
@@ -431,7 +448,40 @@ namespace FluffyDisdog
             if ((int)currentState >= (int)NodeState.Digged)
                 return;
             Executer?.Execute();
+            LeaveAfterImageIfDestroyed();
         }
+
+        #region 잔상
+
+        public bool IsAfterImage => currentState == NodeState.AfterImage;
+
+        /// <summary>
+        /// 잔상으로 바꾼다. 타격 지점으로 고를 수 있고, 점수는 0이며, 다음 턴에 사라진다(TileSet이 관리).
+        /// </summary>
+        public void BecomeAfterImage()
+        {
+            if (currentState == NodeState.AfterImage)
+                return;
+            currentState = NodeState.AfterImage;
+            gameObject.SetActive(true);
+            runeArea.gameObject.SetActive(false);
+            _renderer.sprite = afterImageSprite != null ? afterImageSprite : normalSprite;
+            _renderer.color = afterImageColor;
+            mouseOverArea.interactable = true;
+            parent?.RegisterAfterImage(this);
+        }
+
+        /// <summary>
+        /// 잔상을 지운다 (빈 칸이 된다). 잔상이 아니면 아무것도 하지 않는다.
+        /// </summary>
+        public void ClearAfterImage()
+        {
+            if (currentState != NodeState.AfterImage)
+                return;
+            EnableNode(false);
+        }
+
+        #endregion
         
 
         public void EnableNode(bool alive)
@@ -448,6 +498,7 @@ namespace FluffyDisdog
             {
                 currentState = NodeState.Digged;
                 runeArea.gameObject.SetActive(false);
+                _renderer.color = Color.white;
                 this.gameObject.SetActive(false);
                 mouseOverArea.interactable = false;
             }
@@ -516,18 +567,54 @@ namespace FluffyDisdog
 
         public void SetTileColorByState(NodeSubstate state)
         {
-            if (substates.ContainsKey(state))
-            {
-                _renderer.sprite = substates[state];
-            }
-
-            if (state == NodeSubstate.Crack)
-            {
-                runeArea.gameObject.SetActive(false);
-            }
+            RefreshSubstateVisual();
         }
 
-        public bool ValidNode() => (int)currentState != (int)NodeState.Digged;
+        /// <summary>
+        /// 붙어 있는 상태들로 타일 모습을 다시 그린다. 우선순위: 암흑 > 균열 > 전염.
+        /// 상태가 하나도 없으면 원래 모습으로 돌아간다.
+        /// </summary>
+        private void RefreshSubstateVisual()
+        {
+            if (currentState != NodeState.Raw || _substateSystem == null)
+                return;
+
+            UpdateSprite();
+
+            if (_substateSystem.Is(NodeSubstate.Dark))
+            {
+                // 암흑: 타일 종류·룬을 볼 수 없다.
+                runeArea.gameObject.SetActive(false);
+                if (substates.TryGetValue(NodeSubstate.Dark, out var darkSprite) && darkSprite != null)
+                    _renderer.sprite = darkSprite;
+                else
+                    _renderer.color = darkFallbackColor;
+                return;
+            }
+
+            if (_substateSystem.Is(NodeSubstate.Crack))
+            {
+                if (substates.TryGetValue(NodeSubstate.Crack, out var crackSprite))
+                    _renderer.sprite = crackSprite;
+                runeArea.gameObject.SetActive(false);
+                return;
+            }
+
+            if (_substateSystem.Is(NodeSubstate.Infest) && substates.TryGetValue(NodeSubstate.Infest, out var infestSprite))
+                _renderer.sprite = infestSprite;
+        }
+
+        public bool IsDark => _substateSystem != null && _substateSystem.Is(NodeSubstate.Dark);
+
+        /// <summary>
+        /// 아직 부서지지 않은 타일인지. 잔상은 이미 부서진 자리라 false.
+        /// </summary>
+        public bool ValidNode() => currentState == NodeState.Raw;
+
+        /// <summary>
+        /// 타격 지점으로 고를 수 있는지. 살아 있는 타일과 잔상.
+        /// </summary>
+        public bool CanBeStrikePoint() => currentState == NodeState.Raw || currentState == NodeState.AfterImage;
         
 
         
@@ -537,15 +624,16 @@ namespace FluffyDisdog
             if(mouseOverEffect!=null)
                 mouseOverEffect.gameObject.SetActive(on);
 
-            string txt = rate.ToString();
+            // 암흑 타일은 파괴 확률을 볼 수 없다.
+            string txt = IsDark ? "?" : rate + "%";
             if (rate > 0)
             {
-                txtRate.SetText(txt+ "%");
+                txtRate.SetText(txt);
                 txtRate.gameObject.SetActive(true);
                 txtRateOutlines.ForEach(_ =>
                 {
                     _.gameObject.SetActive(true);
-                    _.SetText(txt + "%");
+                    _.SetText(txt);
                 });
             }
             else if(on)

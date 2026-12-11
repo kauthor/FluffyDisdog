@@ -43,6 +43,19 @@ namespace FluffyDisdog
         public TileLevel CurrentLevelSet => currentLevelSet;
         private event Action OnNodeClickedCB;
 
+        [Header("잔상")]
+        [Tooltip("잔상을 타격 지점으로 쓰면 그 잔상도 바로 사라지는지. (기획 미정 - 꺼 두면 범위 효과만 내고 다음 턴에 원래대로 사라짐)")]
+        [SerializeField] private bool afterImageConsumedOnStrike = false;
+
+        [Header("암흑 (테스트용)")]
+        [Tooltip("스테이지 시작 시 무작위 N칸에 암흑을 건다. 생성 규칙이 정해지기 전 확인용. 0이면 끔")]
+        [SerializeField] private int testDarkTileCount = 0;
+
+        // 잔상 목록. turn = 이 잔상이 생긴 턴. 그다음 턴이 끝날 때 사라진다.
+        private readonly List<(TerrainNode node, int turn)> afterImages = new List<(TerrainNode node, int turn)>();
+        private int turnIndex = 0;
+        private bool resolvingClick = false;
+
         // 숨겨진 보물 크기. TreasureSystem.TryGenerateTreasure(x, y) 기준 가로 2, 세로 3.
         private const int HiddenTreasureWidth = 2;
         private const int HiddenTreasureHeight = 3;
@@ -99,6 +112,9 @@ namespace FluffyDisdog
         {
             OnNodeClickedCB = null;
             OnTurnEndResolvedCB = null;
+            afterImages.Clear();
+            turnIndex = 0;
+            resolvingClick = false;
             if (levelParent.childCount>0)
             {
                 Destroy(levelParent.GetChild(0).gameObject);
@@ -305,7 +321,55 @@ namespace FluffyDisdog
             SoundManager.I.PlayEnv(SoundDesc.Env1);
             
             UpdateValidNodeCount();
+
+            if (testDarkTileCount > 0)
+                ApplyDarkToRandomTiles(testDarkTileCount);
         }
+
+        #region 잔상 / 암흑
+
+        /// <summary>
+        /// 잔상 등록. 카드 사용 중에 생긴 잔상은 다음 턴 동안 남고, 턴 사이(스테이지 시작 등)에 생긴 잔상은 바로 다음 턴 동안 남는다.
+        /// </summary>
+        public void RegisterAfterImage(TerrainNode node)
+        {
+            afterImages.Add((node, resolvingClick ? turnIndex : turnIndex - 1));
+        }
+
+        /// <summary>
+        /// 이전 턴에 생긴 잔상을 지운다. 매 턴(카드 사용)이 끝날 때 호출.
+        /// </summary>
+        private void ExpireAfterImages()
+        {
+            for (int i = afterImages.Count - 1; i >= 0; i--)
+            {
+                var (node, turn) = afterImages[i];
+                if (turn >= turnIndex)
+                    continue;
+                // 그 사이 다른 타일로 재생성된 경우는 건드리지 않는다.
+                if (node != null && node.IsAfterImage)
+                    node.ClearAfterImage();
+                afterImages.RemoveAt(i);
+            }
+        }
+
+        /// <summary>
+        /// 살아 있는 타일 중 무작위 count칸에 암흑을 건다. (생성 규칙이 정해지면 그 규칙에서 호출)
+        /// </summary>
+        public void ApplyDarkToRandomTiles(int count)
+        {
+            var candidates = new List<TerrainNode>();
+            foreach (var node in nodes)
+            {
+                if (node != null && node.ValidNode() && !node.IsDark)
+                    candidates.Add(node);
+            }
+            SeedManager.I.ShuffleMinor(candidates);
+            for (int i = 0; i < count && i < candidates.Count; i++)
+                candidates[i].SubstateSystem.SetState(NodeSubstate.Dark);
+        }
+
+        #endregion
 
         public void RegenRandomNormalTileAsObstacle()
         {
@@ -427,6 +491,25 @@ namespace FluffyDisdog
             TileGameManager.I.AddScore(score);
         }
 
+        /// <summary>
+        /// 고정 점수를 타일 위 데미지 폰트와 함께 얻는다. (예: 손전등으로 암흑을 밝혔을 때)
+        /// </summary>
+        public void ShowAndGainFlatScore(int score, TerrainNode target)
+        {
+            DamageFontPart parameter = fontPool.Count > 0 ? fontPool.Pop() : null;
+            if (parameter == null)
+                parameter = GameObject.Instantiate(fontPartPrefab, damageParent);
+
+            parameter.gameObject.SetActive(true);
+            parameter.Show(score, target.transform, _ =>
+            {
+                _.gameObject.SetActive(false);
+                fontPool.Push(_);
+            }).Forget();
+
+            TileGameManager.I.AddScore(score);
+        }
+
         private List<TerrainNode> mouseEffectedNode;
 
         private void OnNodeMouseOver(Tuple<int, int> coord)
@@ -440,8 +523,15 @@ namespace FluffyDisdog
                 return;
 
             var clicked = nodes[coord.Item1 + row * coord.Item2];
-            if (!clicked.ValidNode())
+            if (!clicked.CanBeStrikePoint())
                 return;
+
+            // 잔상은 범위 계산에서 빠지므로, 타격 지점임을 보이도록 테두리만 켠다.
+            if (clicked.IsAfterImage)
+            {
+                clicked.MouseOverOnOff(true, 0);
+                mouseEffectedNode.Add(clicked);
+            }
 
             //이것도 추후 타일처럼 디자인패턴화 시키자...
 
@@ -541,8 +631,11 @@ namespace FluffyDisdog
             //우선 여기서 연출을 실행시킨다. 이건... 서순이 바뀌어도 무방하다.
             shakeAnim?.Play();
             var clicked = nodes[coord.Item1 + row * coord.Item2];
-            if (!clicked.ValidNode())
+            // 살아 있는 타일이나 잔상을 타격 지점으로 고를 수 있다. 잔상 칸 자체는 범위 계산에서 빠진다(ValidNode false).
+            if (!clicked.CanBeStrikePoint())
                 return;
+            resolvingClick = true;
+            bool struckAfterImage = clicked.IsAfterImage;
 
             var param = new CardExecuteParam(clicked, 0);
             var ex = DeckManager.I.CurrentCard.Executor;
@@ -689,6 +782,13 @@ namespace FluffyDisdog
             mouseEffectedNode.Clear();
 
             OnNodeClickedCB?.Invoke();
+
+            // 잔상: 지난 턴에 생긴 것은 이번 턴이 끝나며 사라진다.
+            if (struckAfterImage && afterImageConsumedOnStrike)
+                clicked.ClearAfterImage();
+            ExpireAfterImages();
+            turnIndex++;
+            resolvingClick = false;
 
             PlayerManager.I.TurnEventSystem.FireEvent(TurnEvent.TurnEnd);
             OnTurnEndResolvedCB?.Invoke();

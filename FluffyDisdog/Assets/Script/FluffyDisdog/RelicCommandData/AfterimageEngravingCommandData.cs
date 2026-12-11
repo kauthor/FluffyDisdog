@@ -22,7 +22,8 @@ namespace FluffyDisdog.RelicCommandData
                     _.CurrentState == NodeState.Raw && !_.isObstacle && !_.isTreasure);
                 if (rand == null) // 후보가 없으면 효과 생략 (DEV-08)
                     break;
-                rand.EnableNode(false);
+                // 일반 타일을 잔상으로 바꾼다 (기획: 스테이지 시작 시 일반 타일 7개를 잔상 타일로 변경)
+                rand.BecomeAfterImage();
             }
         }
     }

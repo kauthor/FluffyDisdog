@@ -23,7 +23,8 @@ namespace FluffyDisdog
         Draw,             //드로우
         ToolCalculateStart, //도구별 타일 계산 시작
         DigFail,            //타일 파괴 실패시
-        ToolDestroyed //도구 파괴시
+        ToolDestroyed, //도구 파괴시
+        TileLit,        //암흑 타일을 밝혔을 때 (TileEmulatorOptionParam, target = 밝힌 타일)
     }
 
     public class TurnEventOptionParam
