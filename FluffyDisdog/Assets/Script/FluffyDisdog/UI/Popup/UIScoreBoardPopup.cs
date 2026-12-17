@@ -26,6 +26,14 @@ namespace FluffyDisdog.UI
             public Sprite icon;
         }
 
+        [Serializable]
+        private struct TileText
+        {
+            public TileScoreType type;
+            public string title;
+            [TextArea] public string desc;
+        }
+
         [SerializeField] private GameObject tagArea;
         [SerializeField] private GameObject tileArea;
 
@@ -45,6 +53,17 @@ namespace FluffyDisdog.UI
         [Tooltip("태그 탭 '파괴(기본)' 줄 아이콘 (곡괭이). 나머지 태그 아이콘은 TagData 이미지로 불러온다")]
         [SerializeField] private Sprite destroyIcon;
         [SerializeField] private TileIcon[] tileIcons;
+
+        [Header("아이콘 마우스오버 설명 (로케일 키가 생기면 교체)")]
+        [SerializeField] private string destroyTitle = "파괴(기본)";
+        [TextArea] [SerializeField] private string destroyDesc = "태그와 상관없이 타일을 파괴할 때 얻는 기본 점수.";
+        [SerializeField] private TileText[] tileTexts =
+        {
+            new TileText { type = TileScoreType.Normal, title = "일반 파괴", desc = "일반 타일을 파괴할 때 얻는 점수. 파괴(기본) 점수와 같다." },
+            new TileText { type = TileScoreType.Crack, title = "균열", desc = "타격하면 파괴 확률을 무시하고 반드시 부서진다. 파괴(기본) 점수에 균열 전용 유물 효과가 더해진다." },
+            new TileText { type = TileScoreType.Afterimage, title = "잔상", desc = "타일이 부서진 자리에 생긴다. 타격 지점으로 고를 수 있고 다음 턴에 사라진다. 기본 0점." },
+            new TileText { type = TileScoreType.Effect, title = "효과", desc = "상태 효과로 얻는 점수." },
+        };
 
         private readonly List<int> tagKeys = new List<int>();
         private readonly Dictionary<int, ScoreBoardRowPart> tagRows = new Dictionary<int, ScoreBoardRowPart>();
@@ -110,6 +129,10 @@ namespace FluffyDisdog.UI
                     row.gameObject.SetActive(true);
                     tagRows.Add(key, row);
                     LoadTagIcon(key, row);
+                    if (key == TileScoreEmulator.DestroyTag)
+                        row.HoverTarget.SetText(destroyTitle, destroyDesc);
+                    else
+                        row.HoverTarget.SetTag(ExcelManager.I.GetTagData(key));
                 }
             }
 
@@ -123,6 +146,8 @@ namespace FluffyDisdog.UI
                     row.gameObject.SetActive(true);
                     tileRows.Add(key, row);
                     row.SetIcon(GetTileIcon(key));
+                    var text = GetTileText(key);
+                    row.HoverTarget.SetText(text.title, text.desc);
                 }
             }
 
@@ -152,6 +177,19 @@ namespace FluffyDisdog.UI
                 sprite.texture.filterMode = FilterMode.Point;
                 row.SetIcon(sprite);
             }).Forget();
+        }
+
+        private TileText GetTileText(TileScoreType type)
+        {
+            if (tileTexts != null)
+            {
+                foreach (var entry in tileTexts)
+                {
+                    if (entry.type == type)
+                        return entry;
+                }
+            }
+            return new TileText { type = type, title = type.ToString(), desc = string.Empty };
         }
 
         private Sprite GetTileIcon(TileScoreType type)
@@ -204,14 +242,15 @@ namespace FluffyDisdog.UI
         }
 
         /// <summary>
-        /// 즐겨찾기(최근에 누른 것부터) → 나머지(기본 순서) 순으로 줄 순서를 다시 잡는다.
+        /// 즐겨찾기(먼저 누른 것이 위, 나중에 누른 것이 그 아래로 붙음) → 나머지(기본 순서) 순으로 줄 순서를 다시 잡는다.
+        /// PlayerManager의 즐겨찾기 목록은 최근 것이 앞에 있으므로 뒤에서부터 배치한다.
         /// </summary>
         private static void Sort<T>(List<T> defaultOrder, Dictionary<T, ScoreBoardRowPart> rows, List<T> bookmarks)
         {
             int index = 0;
-            foreach (var key in bookmarks)
+            for (int b = bookmarks.Count - 1; b >= 0; b--)
             {
-                if (rows.TryGetValue(key, out var row) && row != null)
+                if (rows.TryGetValue(bookmarks[b], out var row) && row != null)
                     row.transform.SetSiblingIndex(index++);
             }
             foreach (var key in defaultOrder)

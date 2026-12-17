@@ -105,6 +105,7 @@ namespace FluffyDisdog.UI
                 }
                 pnlSkipArea.gameObject.SetActive(true);
                 pnlNextArea.gameObject.SetActive(false);
+                RefreshDimmed();
                 //cards[^1].SetCardData(DeckManager.I.GetRandomCardFromDeck());
             });
             
@@ -183,6 +184,21 @@ namespace FluffyDisdog.UI
             cardSelectTextNext.SetText($"(0/{cardLimit})");
             cardSelectTextSkip.SetText($"(0/{cardLimit})");
             rerollCountText.SetText($"({rerollLimit}/{rerollLimit})");
+            RefreshDimmed();
+        }
+
+        /// <summary>
+        /// 최대 수만큼 골랐으면 고르지 않은 카드를 어둡게 한다.
+        /// </summary>
+        private void RefreshDimmed()
+        {
+            bool full = currentSelected != null && currentSelected.Count >= cardLimit;
+            foreach (var card in cards)
+            {
+                if (card == null || !card.gameObject.activeSelf)
+                    continue;
+                card.SetDimmed(full && !card.Selected);
+            }
         }
 
         protected override void OnCloseClick()
@@ -210,6 +226,7 @@ namespace FluffyDisdog.UI
             bool skip = currentSelected.Count <= 0;
             pnlSkipArea.gameObject.SetActive(skip);
             pnlNextArea.gameObject.SetActive(!skip);
+            RefreshDimmed();
         }
 
         private void OnRerollCardClicked(ToolType tool)

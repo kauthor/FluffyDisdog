@@ -32,6 +32,11 @@ namespace FluffyDisdog.UI
         [SerializeField] private Image[] tagIcons;
         [SerializeField] private GameObject[] tags;
         [SerializeField] private GameObject soldOut;
+        [Tooltip("선택: 고를 수 없을 때 덮는 어두운 이미지. 비워 두면 카드 전체를 반투명하게 한다")]
+        [SerializeField] private GameObject dimOverlay;
+        [Range(0f, 1f)]
+        [SerializeField] private float dimAlpha = 0.45f;
+        private CanvasGroup dimGroup;
 
         [SerializeField] private GameObject pnlUpgradeDismiss;
 
@@ -123,6 +128,7 @@ namespace FluffyDisdog.UI
             else txtAmount.text = $"x{amount}";
             gameObject.SetActive(true);
             soldOut.SetActive(false);
+            SetDimmed(false);
 
             var data = ExcelManager.I.GetToolExcelData(type);
             rawData = data;
@@ -225,6 +231,27 @@ namespace FluffyDisdog.UI
         }
         
         public void AfterBuy() => soldOut.SetActive(true);
+
+        public bool SoldOut => soldOut != null && soldOut.activeSelf;
+
+        /// <summary>
+        /// 고를 수 없는 카드를 어둡게 표시한다. (보상에서 최대 수를 다 골랐을 때 등)
+        /// </summary>
+        public void SetDimmed(bool dim)
+        {
+            if (dimOverlay != null)
+            {
+                dimOverlay.SetActive(dim);
+                return;
+            }
+            if (dimGroup == null)
+            {
+                dimGroup = GetComponent<CanvasGroup>();
+                if (dimGroup == null)
+                    dimGroup = gameObject.AddComponent<CanvasGroup>();
+            }
+            dimGroup.alpha = dim ? dimAlpha : 1f;
+        }
         public void OnPointerEnter(PointerEventData eventData)
         {
             if (_selectType == CardSelectType.Selectable)

@@ -216,29 +216,14 @@ namespace FluffyDisdog.UI
             specialCardSlot[0].Init(limit1Tool, 0);
             specialCardSlot[0].BindHandler(OnBuySpecialCard);
             specialCardSlot[0].gameObject.SetActive(true);
-            specialCardSlot[0].BindHoverHandler(_ =>
-            {
-                if (_)
-                {
-                    imgStoreKeeperPressed.gameObject.SetActive(_);
-                    imgStoreKeeperStand.gameObject.SetActive(!_);
-                }
-            }
-                );
+            specialCardSlot[0].BindHoverHandler(SetStoreKeeperPressed);
             limit1Cost = ExcelManager.I.GetShopCost(limit1.rewardValue);
             txtSpecialPrice[0].SetText($"{limit1Cost} G");
             
             specialCardSlot[1].Init(limit2Tool, 0);
             specialCardSlot[1].BindHandler(OnBuySpecialCard);
             specialCardSlot[1].gameObject.SetActive(true);
-            specialCardSlot[1].BindHoverHandler(_ =>
-            {
-                if (_)
-                {
-                    imgStoreKeeperPressed.gameObject.SetActive(_);
-                    imgStoreKeeperStand.gameObject.SetActive(!_);
-                }
-            });
+            specialCardSlot[1].BindHoverHandler(SetStoreKeeperPressed);
             limit2Cost = ExcelManager.I.GetShopCost(limit2.rewardValue);
             txtSpecialPrice[1].SetText($"{limit2Cost} G");
             
@@ -466,15 +451,25 @@ namespace FluffyDisdog.UI
             slot.AfterBuy();
         }
 
+        /// <summary>
+        /// Limited 카드에 마우스를 올리면 상인이 귀를 접고, 치우면 다시 편다.
+        /// </summary>
+        private void SetStoreKeeperPressed(bool pressed)
+        {
+            imgStoreKeeperPressed.gameObject.SetActive(pressed);
+            imgStoreKeeperStand.gameObject.SetActive(!pressed);
+        }
+
         private void OnBuySpecialCard(ToolType tool, CardPopupParts slot)
         {
-            if (AccountManager.I.Gold < 10) //todo : 임시비용 
+            // 이미 산 Limited 카드는 다시 살 수 없다. (SOLD OUT 상태에서 여러 번 사지던 문제)
+            if (slot.SoldOut)
                 return;
 
-            int cost = 10;
-            if (slot == specialCardSlot[0])
-                cost = limit1Cost;
-            else cost = limit2Cost;
+            int cost = slot == specialCardSlot[0] ? limit1Cost : limit2Cost;
+            if (AccountManager.I.Gold < cost)
+                return;
+
             AccountManager.I.GoldConsume(cost);
             //slot.gameObject.SetActive(false);
             //slot.

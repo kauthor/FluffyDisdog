@@ -223,6 +223,8 @@ namespace FluffyDisdog
         [SerializeField] private Sprite[] treasurePool;
         [SerializeField] private Sprite[] obstaclePool;
         [SerializeField] private Sprite afterImageSprite;
+        [Tooltip("타일 뒤에 까는 가리개 (상하좌우 1px 크게). 타일 틈새로 숨겨진 보물이 보이지 않게 한다. 잔상일 때는 끈다")]
+        [SerializeField] private GameObject gapCover;
         [Tooltip("잔상 색. afterImageSprite가 없으면 일반 타일 그림에 이 색을 입힌다 (파란 홀로그램 느낌)")]
         [SerializeField] private Color afterImageColor = new Color(0.55f, 0.8f, 1f, 0.55f);
         [Tooltip("암흑 전용 그림(substatesKey에 Dark)이 없을 때 타일에 입히는 색")]
@@ -322,6 +324,8 @@ namespace FluffyDisdog
         private void UpdateSprite()
         {
             _renderer.color = Color.white;
+            if (gapCover != null)
+                gapCover.SetActive(true);
             switch (blockType)
             {
                 case NodeType.NONE:
@@ -464,6 +468,9 @@ namespace FluffyDisdog
                 return;
             currentState = NodeState.AfterImage;
             gameObject.SetActive(true);
+            // 잔상은 반투명이라 가리개가 보물을 가리지 않도록 끈다.
+            if (gapCover != null)
+                gapCover.SetActive(false);
             runeArea.gameObject.SetActive(false);
             _renderer.sprite = afterImageSprite != null ? afterImageSprite : normalSprite;
             _renderer.color = afterImageColor;

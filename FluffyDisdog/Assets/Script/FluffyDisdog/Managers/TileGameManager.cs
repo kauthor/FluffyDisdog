@@ -258,11 +258,7 @@ namespace FluffyDisdog
         public void GainStageGoldByRelic(RelicName relic, int amount)
             => goldLedger.Add(StageGoldSource.Relic, (int)relic, amount);
 
-        /// <summary>
-        /// 지금 사용 중인 카드로 얻은 골드 (카드 태그·추가 옵션).
-        /// </summary>
-        public void GainStageGoldByCurrentCard(int amount)
-            => goldLedger.Add(StageGoldSource.Card, (int)currentTool, amount);
+        // 카드(태그·추가 옵션)로 얻는 골드는 즉시 획득이라 장부에 넣지 않는다. 정산 목록은 기본 클리어·유물·퍼펙트만.
     }
 }
 

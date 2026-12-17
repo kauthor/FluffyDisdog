@@ -48,6 +48,20 @@ namespace FluffyDisdog.UI
             SetBookmark(bookmarked);
         }
 
+        /// <summary>
+        /// 아이콘에 마우스를 올리면 뜨는 정보창. 아이콘이 없으면 줄 전체에 붙는다.
+        /// </summary>
+        public UIHoverInfoTarget HoverTarget
+        {
+            get
+            {
+                var go = imgIcon != null ? imgIcon.gameObject : gameObject;
+                if (imgIcon != null)
+                    imgIcon.raycastTarget = true;
+                return UIHoverInfoTarget.GetOrAdd(go);
+            }
+        }
+
         public void SetIcon(Sprite icon)
         {
             if (imgIcon == null)

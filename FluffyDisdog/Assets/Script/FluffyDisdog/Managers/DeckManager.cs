@@ -94,8 +94,8 @@ namespace Script.FluffyDisdog.Managers
                 if (((int)tag & 64) != 0)
                 {
                     var tagdata = ExcelManager.I.GetTagData(7);
-                    // 스테이지 중 골드는 기록만 하고 클리어 정산 때 지급한다.
-                    TileGameManager.I.GainStageGold(StageGoldSource.Card, (int)ToolType, tagdata.values[0]);
+                    // 카드로 얻는 골드(황금 태그)는 즉시 획득. 클리어 정산에 넣지 않는다. (기획 피드백 2026-12-17)
+                    AccountManager.I.AddGold(tagdata.values[0]);
                     
                     Debug.Log("골드 획득 태그 발동.");
                 }
