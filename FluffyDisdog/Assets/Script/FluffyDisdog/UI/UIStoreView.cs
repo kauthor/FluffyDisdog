@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using FluffyDisdog.Data.RelicData;
+using FluffyDisdog.Data;
 using Script.FluffyDisdog.Managers;
 using Sirenix.OdinInspector;
 using TMPro;
@@ -114,18 +115,18 @@ namespace FluffyDisdog.UI
                     usedRelic.Add((int)curRelic[i].relicName);
                 }
             
-            var pack1 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(1).gachaId);
-            var pack2 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(2).gachaId);
-            var pack3 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(3).gachaId);
-            var limit1 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(6).gachaId);
-            var limit2 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(7).gachaId);
-            //var relic1 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(6).gachaId);
-            string relic1Key = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(4).gachaId).rewardValue;
+            var pack1 = ExcelManager.I.ExecuteGacha(GetShopSlot(1).gachaId);
+            var pack2 = ExcelManager.I.ExecuteGacha(GetShopSlot(2).gachaId);
+            var pack3 = ExcelManager.I.ExecuteGacha(GetShopSlot(3).gachaId);
+            var limit1 = ExcelManager.I.ExecuteGacha(GetShopSlot(6).gachaId);
+            var limit2 = ExcelManager.I.ExecuteGacha(GetShopSlot(7).gachaId);
+            //var relic1 = ExcelManager.I.ExecuteGacha(GetShopSlot(6).gachaId);
+            string relic1Key = ExcelManager.I.ExecuteGacha(GetShopSlot(4).gachaId).rewardValue;
             RelicName relic1Name = relic1Key
                 .StringToRelicName();
             while (usedRelic.Contains((int)relic1Name) && usedRelic.Count <9 )
             {
-                relic1Key = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(4).gachaId).rewardValue;
+                relic1Key = ExcelManager.I.ExecuteGacha(GetShopSlot(4).gachaId).rewardValue;
                 relic1Name = relic1Key
                     .StringToRelicName();
             }
@@ -133,12 +134,12 @@ namespace FluffyDisdog.UI
             bool disableRelic1 = usedRelic.Count >= 9;
             usedRelic.Add((int)relic1Name);
             
-            string relic2Key = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(5).gachaId).rewardValue;
+            string relic2Key = ExcelManager.I.ExecuteGacha(GetShopSlot(5).gachaId).rewardValue;
             RelicName relic2Name = relic2Key
                 .StringToRelicName();
             while (usedRelic.Contains((int)relic2Name) && usedRelic.Count <9 )
             {
-                relic2Key = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(5).gachaId).rewardValue;
+                relic2Key = ExcelManager.I.ExecuteGacha(GetShopSlot(5).gachaId).rewardValue;
                 relic2Name = relic2Key
                     .StringToRelicName();
             }
@@ -151,15 +152,15 @@ namespace FluffyDisdog.UI
             }*/
             
             packs[0].Init(ExcelManager.I.GetShopCost(pack1.rewardValue),ExcelManager.I.GetPackData(pack1.rewardValue).gachaKey, OnClickGachaPack);
-            packs[0].SetPackResource(ExcelManager.I.GetPackData(pack1.rewardValue).gachaKey-100);
+            packs[0].SetPackResource(ExcelManager.I.GetPackData(pack1.rewardValue));
             packs[0].gameObject.SetActive(true);
             
             packs[1].Init(ExcelManager.I.GetShopCost(pack2.rewardValue),ExcelManager.I.GetPackData(pack2.rewardValue).gachaKey, OnClickGachaPack);
-            packs[1].SetPackResource(ExcelManager.I.GetPackData(pack2.rewardValue).gachaKey-100);
+            packs[1].SetPackResource(ExcelManager.I.GetPackData(pack2.rewardValue));
             packs[1].gameObject.SetActive(true);
             
             packs[2].Init(ExcelManager.I.GetShopCost(pack3.rewardValue),ExcelManager.I.GetPackData(pack3.rewardValue).gachaKey, OnClickGachaPack);
-            packs[2].SetPackResource(ExcelManager.I.GetPackData(pack3.rewardValue).gachaKey-100);
+            packs[2].SetPackResource(ExcelManager.I.GetPackData(pack3.rewardValue));
             packs[2].gameObject.SetActive(true);
             
             /*foreach (var r in relics)
@@ -244,8 +245,10 @@ namespace FluffyDisdog.UI
                 requestAddPrice = ExcelManager.I.GetRequestData(TileGameManager.I.RequestSystem.ReqDegree).cost;
                 txtRequestAddPrice.text = $"Pay More {requestAddPrice} G";
                 txtRequestAddPrice.gameObject.SetActive(true);
-                btnRequestAdd.interactable = TileGameManager.I.RequestSystem.ReqRewardLevelAdd<3;
-                txtRequestAddPrice.color = TileGameManager.I.RequestSystem.ReqRewardLevelAdd<3 ? Color.white : disableCOlor;
+                // 투자 가능 횟수 (11.RequestData Max_Invest). (E-2)
+                bool canInvest = TileGameManager.I.RequestSystem.CanInvest;
+                btnRequestAdd.interactable = canInvest;
+                txtRequestAddPrice.color = canInvest ? Color.white : disableCOlor;
             }
             else
             {
@@ -304,6 +307,8 @@ namespace FluffyDisdog.UI
         {
             if (AccountManager.I.Gold < requestAddPrice)
                 return;
+            if (!TileGameManager.I.RequestSystem.CanInvest)
+                return;
             TileGameManager.I.RequestSystem.RewardLevelAdd();
             AccountManager.I.GoldConsume(requestAddPrice);
             pnlRequestAddComplete.gameObject.SetActive(true);
@@ -321,9 +326,21 @@ namespace FluffyDisdog.UI
         }
 
 
+        /// <summary>
+        /// 상점 칸 번호로 지금 맵의 상점 데이터를 찾는다 (09.ShopData map_key, slot_index). (E-5)
+        /// </summary>
+        private ShopData GetShopSlot(int slotIndex)
+            => ExcelManager.I.GetShopDataBySlot(TileGameManager.I.CurrentMapKey, slotIndex) ?? ExcelManager.I.GetShopData(slotIndex);
+
+        /// <summary>
+        /// 리롤 비용 (10.MapData Shop_Reroll_Cost). (E-1)
+        /// </summary>
+        private int RerollCost => TileGameManager.I.CurrentMapData?.shopRerollCost ?? 5;
+
         private void Reroll()
         {
-            if (AccountManager.I.Gold < 5)
+            int rerollCost = RerollCost;
+            if (AccountManager.I.Gold < rerollCost)
                 return;
             /*foreach (var r in relics)
             {
@@ -340,17 +357,17 @@ namespace FluffyDisdog.UI
                     usedRelic.Add((int)curRelic[i]);
                 }
             
-            var pack1 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(1).gachaId);
-            var pack2 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(2).gachaId);
-            var pack3 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(3).gachaId);
+            var pack1 = ExcelManager.I.ExecuteGacha(GetShopSlot(1).gachaId);
+            var pack2 = ExcelManager.I.ExecuteGacha(GetShopSlot(2).gachaId);
+            var pack3 = ExcelManager.I.ExecuteGacha(GetShopSlot(3).gachaId);
             
-            //var relic1 = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(6).gachaId);
-            string relic1Key = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(4).gachaId).rewardValue;
+            //var relic1 = ExcelManager.I.ExecuteGacha(GetShopSlot(6).gachaId);
+            string relic1Key = ExcelManager.I.ExecuteGacha(GetShopSlot(4).gachaId).rewardValue;
             RelicName relic1Name = relic1Key
                 .StringToRelicName();
             while (usedRelic.Contains((int)relic1Name) && usedRelic.Count <9 )
             {
-                relic1Key = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(4).gachaId).rewardValue;
+                relic1Key = ExcelManager.I.ExecuteGacha(GetShopSlot(4).gachaId).rewardValue;
                 relic1Name = relic1Key
                     .StringToRelicName();
             }
@@ -358,12 +375,12 @@ namespace FluffyDisdog.UI
             bool disableRelic1 = usedRelic.Count >= 9;
             usedRelic.Add((int)relic1Name);
             
-            string relic2Key = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(5).gachaId).rewardValue;
+            string relic2Key = ExcelManager.I.ExecuteGacha(GetShopSlot(5).gachaId).rewardValue;
             RelicName relic2Name = relic2Key
                 .StringToRelicName();
             while (usedRelic.Contains((int)relic2Name) && usedRelic.Count <9 )
             {
-                relic2Key = ExcelManager.I.ExecuteGacha(ExcelManager.I.GetShopData(5).gachaId).rewardValue;
+                relic2Key = ExcelManager.I.ExecuteGacha(GetShopSlot(5).gachaId).rewardValue;
                 relic2Name = relic2Key
                     .StringToRelicName();
             }
@@ -402,20 +419,20 @@ namespace FluffyDisdog.UI
             if (!packs[0].Purchased)
             {
                 packs[0].Reroll(ExcelManager.I.GetShopCost(pack1.rewardValue),ExcelManager.I.GetPackData(pack1.rewardValue).gachaKey, OnClickGachaPack);
-                packs[0].SetPackResource(ExcelManager.I.GetPackData(pack1.rewardValue).gachaKey-100);
+                packs[0].SetPackResource(ExcelManager.I.GetPackData(pack1.rewardValue));
             }
             if (!packs[1].Purchased)
             {
                 packs[1].Reroll(ExcelManager.I.GetShopCost(pack2.rewardValue),ExcelManager.I.GetPackData(pack2.rewardValue).gachaKey, OnClickGachaPack);
-                packs[1].SetPackResource(ExcelManager.I.GetPackData(pack2.rewardValue).gachaKey-100);
+                packs[1].SetPackResource(ExcelManager.I.GetPackData(pack2.rewardValue));
             }
             if (!packs[2].Purchased)
             {
                 packs[2].Reroll(ExcelManager.I.GetShopCost(pack3.rewardValue),ExcelManager.I.GetPackData(pack3.rewardValue).gachaKey, OnClickGachaPack);
-                packs[2].SetPackResource(ExcelManager.I.GetPackData(pack3.rewardValue).gachaKey-100);
+                packs[2].SetPackResource(ExcelManager.I.GetPackData(pack3.rewardValue));
             }
             
-            AccountManager.I.GoldConsume(5);
+            AccountManager.I.GoldConsume(rerollCost);
             SyncGold();
         }
 

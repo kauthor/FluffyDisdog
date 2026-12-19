@@ -68,7 +68,7 @@ namespace FluffyDisdog.UI
             this.cost = cost;
             this.relicType = (RelicName)relicN;
              ResourceLoadManager.I.LoadSpriteAtlasResource(ResourceAddress.RelicIcon,
-                $"Relic{relicN}",
+                $"Relic{(int)relicN}", // 아이콘 이름은 번호 (Relic101). enum 이름을 넣으면 RelicOil이 된다 (B-1)
                 _ =>
                 {
                     if (_ != null)

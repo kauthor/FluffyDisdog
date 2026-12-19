@@ -78,8 +78,12 @@ namespace FluffyDisdog.UI
 
         private void Init(int gachaType, int cost, Action onClose=null)
         {
-            var result = CutPack(gachaType);
-            selectLimit = 1;
+            // 보여 줄 장수·고를 장수는 06.PackData (Card_Show_Count, Card_Pick_Count). 데이터가 없으면 3장 중 1장. (E-3)
+            var pack = ExcelManager.I.GetPackDataByGachaKey(gachaType);
+            int showCount = Mathf.Clamp(pack != null && pack.cardShow > 0 ? pack.cardShow : 3, 1, cards.Length);
+            var result = CutPack(gachaType, showCount);
+            selectLimit = Mathf.Clamp(pack != null && pack.cardPick > 0 ? pack.cardPick : 1, 1, showCount);
+            selectedCards.Clear();
             onCloseCb = onClose;
             if (result != null && result.Length > 0)
             {
@@ -103,18 +107,21 @@ namespace FluffyDisdog.UI
             cardSelectTextNext.SetText($"(0/{selectLimit})");
         }
 
-        private ToolType[] CutPack(int gachaType)
+        private ToolType[] CutPack(int gachaType, int count)
         {
-            //todo:임시
-            ToolType[] ret = new ToolType[3];
-            for (int i = 0; i < 3; i++)
+            var ret = new List<ToolType>(count);
+            for (int i = 0; i < count; i++)
             {
-                var gacha= ExcelManager.I.ExecuteGacha(gachaType).rewardValue;
-                ret[i] = (ToolType)System.Enum.Parse(typeof(ToolType), gacha);
+                var row = ExcelManager.I.ExecuteGacha(gachaType);
+                if (row == null)
+                    break;
+                // 카드가 아닌 값(유물 키 등)이 나오면 건너뛴다. 유물 확률표는 RequestSystem에서 유물 보상으로 바꾼다. (A-2)
+                if (Enum.TryParse(row.rewardValue, out ToolType tool) && Enum.IsDefined(typeof(ToolType), tool) && tool != ToolType.None)
+                    ret.Add(tool);
+                else
+                    Debug.LogWarning($"[UICardPackResultPopup] 확률표 {gachaType}에서 카드가 아닌 값 '{row.rewardValue}'이 나왔습니다.");
             }
-            
-
-            return ret;
+            return ret.ToArray();
         }
 
         private void OnCardClicked(ToolType t, CardPopupParts c)

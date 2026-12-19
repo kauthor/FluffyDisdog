@@ -63,7 +63,7 @@ namespace FluffyDisdog.UI
                 if (rerollCount >= rerollLimit)
                     return;
 
-                var mapData = ExcelManager.I.GetMapData(1);
+                var mapData = TileGameManager.I.CurrentMapData; // 지금 맵의 보상표 (E-5)
             
             
                 ToolType[] rewards = new ToolType[5];
@@ -142,7 +142,7 @@ namespace FluffyDisdog.UI
         private void Init(Action onclosed, int cardLimit=1)
         {
             //List<ToolType> appeared = new List<ToolType>();
-            var mapData = ExcelManager.I.GetMapData(1);
+            var mapData = TileGameManager.I.CurrentMapData; // 지금 맵의 보상표 (E-5)
             
             
             ToolType[] rewards = new ToolType[5];

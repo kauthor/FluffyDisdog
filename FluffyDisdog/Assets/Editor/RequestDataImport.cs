@@ -60,6 +60,10 @@ namespace Editor
                             int data9 = int.Parse(rows[j][8].ToString());
                             int data10 = int.Parse(rows[j][9].ToString());
                             int data11 = int.Parse(rows[j][10].ToString());
+                            // Jackpot_box_id (12번째 열). LiveData에 아직 없으면 0. (D)
+                            int data12 = 0;
+                            if (rows[j].ItemArray.Length > 11 && !string.IsNullOrWhiteSpace(rows[j][11]?.ToString()))
+                                int.TryParse(rows[j][11].ToString(), out data12);
                                 
 
                             baseArr[j - 1] = new RequestData()
@@ -75,6 +79,7 @@ namespace Editor
                                 jackpotRateInvest = data9,
                                 failBoxId = data10,
                                 successBoxId = data11,
+                                jackpotBoxId = data12,
                             };
                         }
 

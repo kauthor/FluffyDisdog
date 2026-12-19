@@ -143,7 +143,8 @@ namespace FluffyDisdog.UI
                     case RequestRewardType.Gold:
                         var n = GameObject.Instantiate(goldPrefab,selectableTr);
                         n.InitAsSelectable(Indicator);
-                        n.Init(item.count, OnGoldClick);
+                        // 골드 양은 Reward_Value, 개수는 Reward_Count (A-1: 기존엔 count=0을 골드로 써서 0G)
+                        n.Init(item.value, OnGoldClick);
                         part = n;
                         break;
                     case RequestRewardType.Card:

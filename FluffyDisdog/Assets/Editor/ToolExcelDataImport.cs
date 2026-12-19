@@ -101,7 +101,13 @@ namespace Editor
                             int cardType = int.Parse(data5);
                             int charType= int.Parse(data6);
                             int upType= int.Parse(data7);
-                            ToolType upKey= (ToolType)Enum.Parse(typeof(ToolType), data8);
+                            // 강화 키가 ToolType 이름과 다르면(옛 이름 등) 임포트를 멈추지 않고 경고 후 None으로 둔다.
+                            if (!Enum.TryParse(data8, out ToolType upKey) || !Enum.IsDefined(typeof(ToolType), upKey))
+                            {
+                                if (data8 != "0" && !string.IsNullOrWhiteSpace(data8))
+                                    Debug.LogWarning($"[CardData] ID {id}: 강화 키 '{data8}'가 ToolType에 없습니다. 강화 없음으로 둡니다.");
+                                upKey = ToolType.None;
+                            }
                             int rarity= int.Parse(data9);
                             int bit= int.Parse(data10);
                             int tagBit= int.Parse(data11);

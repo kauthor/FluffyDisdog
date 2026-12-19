@@ -81,7 +81,8 @@ namespace FluffyDisdog.UI
 
             foreach (var pair in deck)
             {
-                if(pair.ExcelData.UpgradeTypeId <2 )
+                // Card_Upgraded_Type: 1 = 강화 가능한 일반 카드, 2 = 강화본. 강화 가능한 카드만 보여 준다. (A-4)
+                if(pair.ExcelData.UpgradeTypeId != 1)
                     continue;
                 var newSlot = GameObject.Instantiate(cardPrefab, cardParent);
                 newSlot.transform.localScale = Vector3.one / 2.0f;

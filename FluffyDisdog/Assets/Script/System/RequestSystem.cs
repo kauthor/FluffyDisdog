@@ -68,7 +68,18 @@ namespace FluffyDisdog
             return isReqRunning;
         }
         
-        public void RewardLevelAdd() => reqRewardLevelAdd++;
+        /// <summary>
+        /// 이번 의뢰의 최대 투자 횟수 (11.RequestData Max_Invest). 데이터가 없으면 3. (E-2)
+        /// </summary>
+        public int MaxInvest => ExcelManager.I.GetRequestData(reqDegree)?.maxInvest ?? 3;
+
+        public bool CanInvest => reqRewardLevelAdd < MaxInvest;
+
+        public void RewardLevelAdd()
+        {
+            if (CanInvest)
+                reqRewardLevelAdd++;
+        }
 
         public bool RequestEnd(out int reward)
         {
@@ -179,6 +190,27 @@ namespace FluffyDisdog
             UiRequestResultPopup.OpenPopup(dataList);
         }
 
+        private const int GachaRewardTypeRelic = 3;
+
+        /// <summary>
+        /// 확률표 보상이 유물 확률표면, 여기서 유물을 하나 뽑아 유물 보상으로 바꾼다.
+        /// 카드팩 화면은 카드만 다루므로 유물 확률표를 그쪽으로 넘기면 예외가 난다. (A-2: VVIP 유물 보상)
+        /// </summary>
+        private static void ResolveRelicGacha(RequestReward reward)
+        {
+            if (reward.Type != RequestRewardType.Gacha)
+                return;
+            if (ExcelManager.I.PeekGachaRewardType(reward.value) != GachaRewardTypeRelic)
+                return;
+
+            var row = ExcelManager.I.ExecuteGacha(reward.value);
+            if (row == null)
+                return;
+            var relic = row.rewardValue.StringToRelicName();
+            reward.Type = RequestRewardType.Relic;
+            reward.value = (int)relic;
+        }
+
         /// <summary>
         /// 박스 아이템 1개를 보상 1개로 변환한다. 두 분기(count == 0 / count > 0)의 중복 코드를 합쳤다. (DEV-06)
         /// </summary>
@@ -190,6 +222,7 @@ namespace FluffyDisdog
                 reward.Type = (RequestRewardType)item.rewardType;
                 reward.value = item.rewardValue;
                 reward.count = item.rewardCount;
+                ResolveRelicGacha(reward);
                 return true;
             }
 
@@ -228,6 +261,7 @@ namespace FluffyDisdog
                     // 기존에는 당첨 후 break가 없어 이후 항목이 모두 추가되고, 같은 객체를 여러 번 Add했다.
                     reward.Type = RequestRewardType.Gacha;
                     reward.value = gachaId;
+                    ResolveRelicGacha(reward);
                     return true;
                 }
             }

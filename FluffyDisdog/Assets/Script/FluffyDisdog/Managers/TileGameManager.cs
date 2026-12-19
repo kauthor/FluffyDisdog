@@ -2,6 +2,7 @@
 using System;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using FluffyDisdog.Data;
 using FluffyDisdog.Data.RelicData;
 using FluffyDisdog.Manager;
 using FluffyDisdog.UI;
@@ -174,6 +175,10 @@ namespace FluffyDisdog
             if(before == null)
                 _levelData = new LevelData(800 , 8);
             else _levelData = new LevelData(before.Goal + GetGoalIncrease(newLevel), 8);
+
+            // 15.StageData가 있으면 해당 스테이지 값을 그대로 쓴다 (누적 아님). 없으면 위 기존 계산. (E-6)
+            if (ExcelManager.I.TryGetStageGoal(newLevel, out var tableGoal))
+                _levelData = new LevelData(tableGoal, 8);
             currentScore = new IntReactiveFluffyProperty();
             
             DeckManager.I.Init(_levelData.MaxHandCard);
@@ -248,6 +253,14 @@ namespace FluffyDisdog
         /// 지금은 선택창 1회, 1장 고정. 유물 등으로 늘어나면 여기서 계산한다.
         /// </summary>
         public int StageRewardCardCount => 1 * 1;
+
+        /// <summary>
+        /// 지금 맵 번호 (10.MapData의 Map_Key). 맵 진행이 아직 없어 1번 맵 고정.
+        /// 맵 2를 만들 때 이 값만 스테이지에 맞게 바꾸면 상점·보상이 따라간다. (E-5)
+        /// </summary>
+        public int CurrentMapKey => 1;
+
+        public MapData CurrentMapData => ExcelManager.I.GetMapData(CurrentMapKey) ?? ExcelManager.I.GetMapData(1);
 
         /// <summary>
         /// 스테이지 중 얻은 골드를 기록한다. 지갑에는 클리어 정산 때 들어간다.
